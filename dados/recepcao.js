@@ -17,15 +17,13 @@ window.RECEPCAO = {
       titulo: "Bem-vindos à mais fudida do Brasil!",
       texto: "Você passou na Poli. Agora vem a melhor semana do ano: oito dias para conhecer a escola, a cidade universitária e as pessoas que vão estar com você nos próximos cinco anos.",
       nota: "E já garanta o seu kit bixo para chegar com a cara da Poli.",
-      botao: { rotulo: "Ver a programação", href: "#calendario" },
-      imagem: ""
+      botao: { rotulo: "Ver a programação", href: "#calendario" }
     },
     {
       titulo: "Seu kit bixo está esperando.",
       texto: "Camiseta, caneca e tudo o que você vai usar na semana de recepção e no resto do curso. As unidades são limitadas: garanta o seu antes de chegar.",
       nota: "",
-      botao: { rotulo: "Garantir meu kit", href: "#kit" },
-      imagem: ""
+      botao: { rotulo: "Garantir meu kit", href: "#kit" }
     }
   ],
 

@@ -8,11 +8,10 @@ Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit 
 
 - **Fotos dos dias:** coloque as imagens em `img/` e liste-as no campo `fotos` do dia, ex.: `fotos: ["img/dia-1-2026-a.jpg", "img/dia-1-2026-b.jpg"]`. A galeria usa até 5 fotos.
 - **Fotos do kit:** campo `foto` de cada item do kit.
-- **Imagem do hero:** campo `imagem` de cada slide (a imagem fica atrás do texto, com um véu azul).
+- **Tinta da abertura:** as cores de cada slide, a duração da onda e o tempo de secagem ficam no início de `js/tinta.js`.
 - **Links que ainda não existem:** deixe `""`. O botão aparece como "em breve".
 - **Programação definitiva:** troque `provisorio: true` por `false` para tirar o selo "Programação provisória".
-- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos três arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
-- **Rato da Poli:** substitua `img/rato-da-poli.svg` pela arte oficial (SVG de uma cor só; o site pinta a silhueta com a cor do slide).
+- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos quatro arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
 
 ## Estrutura
 
@@ -20,6 +19,7 @@ Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit 
 index.html          estrutura das seções
 css/estilo.css      visual (cores no topo do arquivo)
 js/site.js          hero rotativo, calendário, página do dia, menu e sumário
+js/tinta.js         tinta da abertura: pincel, respingos e troca de slide (WebGL2)
 dados/recepcao.js   todo o conteúdo editável
 img/                logo, favicon, rato e fotos
 ```

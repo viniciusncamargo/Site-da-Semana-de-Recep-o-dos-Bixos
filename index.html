@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Nunito:wght@400;600;700;800&display=swap">
-  <!-- Ao mudar o CSS, o JS ou os dados, troque o número depois de "?v=" nos três arquivos:
+  <!-- Ao mudar o CSS, o JS ou os dados, troque o número depois de "?v=" nos quatro arquivos:
        evita que o navegador misture versões antigas e novas. -->
-  <link rel="stylesheet" href="css/estilo.css?v=4">
+  <link rel="stylesheet" href="css/estilo.css?v=5">
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -71,12 +71,12 @@
     <!-- 1. Boas-vindas / kit bixo -->
     <section class="inicio" id="inicio" aria-roledescription="carrossel" aria-label="Boas-vindas">
       <div class="hero">
-        <div class="hero__rato" aria-hidden="true"></div>
+        <canvas class="hero__tinta" aria-hidden="true"></canvas>
         <div class="hero__slides" data-hero></div>
+        <canvas class="hero__onda" aria-hidden="true" hidden></canvas>
         <div class="hero__controles">
           <div class="hero__pontos" role="tablist" aria-label="Escolher mensagem" data-hero-pontos></div>
         </div>
-        <div class="hero__horizonte" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
     </section>
 
@@ -189,7 +189,8 @@
     </div>
   </div>
 
-  <script src="dados/recepcao.js?v=4"></script>
-  <script src="js/site.js?v=4"></script>
+  <script src="dados/recepcao.js?v=5"></script>
+  <script src="js/tinta.js?v=5"></script>
+  <script src="js/site.js?v=5"></script>
 </body>
 </html>

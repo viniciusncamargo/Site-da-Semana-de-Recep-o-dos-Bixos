@@ -99,26 +99,38 @@
   const hero = $(".hero");
   const TEMPO = 5000;
   hero.style.setProperty("--tempo", TEMPO + "ms");
+  // Cada palavra do título entra um pouco depois da anterior.
+  const palavras = (t) => t.split(" ").map((p, k) => `<span class="palavra" style="--k:${k}">${esc(p)}</span>`).join(" ");
   $("[data-hero]").innerHTML = D.hero.map((s, i) => `<div class="slide${i === 0 ? " ativo" : ""}" id="slide-${i}" role="tabpanel" aria-roledescription="slide" aria-label="${i + 1} de ${D.hero.length}"${i ? ' aria-hidden="true"' : ""}>
-      ${s.imagem ? `<div class="slide__img" style="background-image:url('${esc(s.imagem)}')"></div>` : ""}
-      ${i === 0 ? "<h1>" : '<p class="h1" role="heading" aria-level="2">'}${esc(s.titulo)}${i === 0 ? "</h1>" : "</p>"}
+      ${i === 0 ? "<h1>" : '<p class="h1" role="heading" aria-level="2">'}${palavras(s.titulo)}${i === 0 ? "</h1>" : "</p>"}
       <p>${esc(s.texto)}</p>
       ${s.nota ? `<p class="nota">${esc(s.nota)}</p>` : ""}
       <a class="botao ${i === 0 ? "botao--sol" : "botao--claro"}" href="${esc(s.botao.href)}">${esc(s.botao.rotulo)} ${seta}</a>
     </div>`).join("");
   $("[data-hero-pontos]").innerHTML = D.hero.map((_, i) => `<button type="button" role="tab" aria-controls="slide-${i}" aria-selected="${i === 0}" aria-label="Mensagem ${i + 1}"><i></i></button>`).join("");
 
-  let atual = 0, timer = null, inicioT = 0, resta = TEMPO, pausas = new Set();
+  // Tinta atrás do texto e onda que troca de slide (js/tinta.js). Sem suporte, a troca é direta.
+  const tinta = window.criarTinta?.(hero, { calmo }) || null;
+
+  let atual = 0, timer = null, inicioT = 0, resta = TEMPO, pausas = new Set(), trocando = false, fila = -1;
   const mostrar = (i) => {
-    atual = (i + D.hero.length) % D.hero.length;
-    $$(".slide", hero).forEach((s, k) => { s.classList.toggle("ativo", k === atual); s.toggleAttribute("aria-hidden", k !== atual); });
-    $$("[data-hero-pontos] button").forEach((b, k) => b.setAttribute("aria-selected", k === atual));
-    hero.dataset.ativo = String(atual);
-    resta = TEMPO; agendar();
+    const alvo = (i + D.hero.length) % D.hero.length;
+    if (trocando) { fila = alvo; return; }
+    if (alvo === atual) return;
+    clearTimeout(timer); trocando = true;
+    const virar = () => {
+      trocando = false; atual = alvo;
+      $$(".slide", hero).forEach((s, k) => { s.classList.toggle("ativo", k === atual); s.toggleAttribute("aria-hidden", k !== atual); });
+      $$("[data-hero-pontos] button").forEach((b, k) => b.setAttribute("aria-selected", k === atual));
+      hero.dataset.ativo = String(atual);
+      resta = TEMPO; agendar();
+      if (fila >= 0) { const f = fila; fila = -1; mostrar(f); }
+    };
+    if (tinta?.ativa) tinta.trocar(alvo, virar); else virar();
   };
   const agendar = () => {
     clearTimeout(timer);
-    if (pausas.size) return;
+    if (pausas.size || trocando) return;
     inicioT = performance.now();
     timer = setTimeout(() => mostrar(atual + 1), resta);
   };
@@ -127,16 +139,26 @@
     pausas.add(motivo); hero.classList.add("pausado");
   };
   const retomar = (motivo) => {
-    pausas.delete(motivo);
+    if (!pausas.delete(motivo)) return;
     if (!pausas.size) { hero.classList.remove("pausado"); agendar(); }
   };
-  hero.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && pausar("mouse"));
+  // Pausa para quem está lendo ou vai clicar; pintar no resto da tela não segura a troca.
+  hero.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    if (e.target.closest(".slide p:not(.h1), .slide .botao, .hero__controles")) pausar("mouse"); else retomar("mouse");
+  });
   hero.addEventListener("pointerleave", () => retomar("mouse"));
   hero.addEventListener("focusin", () => pausar("foco"));
   hero.addEventListener("focusout", (e) => !hero.contains(e.relatedTarget) && retomar("foco"));
   document.addEventListener("visibilitychange", () => (document.hidden ? pausar("aba") : retomar("aba")));
   $$("[data-hero-pontos] button").forEach((b, k) => b.addEventListener("click", () => mostrar(k)));
-  new IntersectionObserver(([e]) => (e.isIntersecting ? retomar("fora") : pausar("fora"))).observe(hero);
+  new IntersectionObserver(([e]) => {
+    const vendo = e.intersectionRatio > .15;
+    tinta?.visivel(vendo);
+    if (vendo) retomar("fora"); else pausar("fora");
+  }, { threshold: [0, .15, .16] }).observe(hero);
+  // Com um dia aberto (ou o card virando), a abertura para, e a virada fica com o computador só para ela.
+  const segurarAbertura = (sim) => { tinta?.segurar(sim); if (sim) pausar("dia"); else retomar("dia"); };
   agendar();
 
   /* ---------- Calendário: trilho com cards que crescem ao entrar ---------- */
@@ -353,7 +375,7 @@
 
   // Se o endereço mudou durante a animação (ex.: botão voltar), acerta a tela ao terminar.
   const terminarAnimacao = () => {
-    animando = false;
+    animando = false; segurarAbertura(diaAberto >= 0);
     if (indiceDoHash() !== diaAberto) rota(true);
   };
 
@@ -367,7 +389,7 @@
       $("#dia-titulo").focus({ preventScroll: true });
       return;
     }
-    animando = true;
+    animando = true; segurarAbertura(true);
     const card = $(`[data-abrir="${dias[i].id}"]`);
     if (animar && !calmo()) {
       preencherDia(i, false);

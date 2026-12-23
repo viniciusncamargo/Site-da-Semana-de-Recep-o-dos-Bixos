@@ -1,0 +1,425 @@
+/* Semana de Recepção Poli 2027: monta o site a partir de dados/recepcao.js. */
+(() => {
+  "use strict";
+
+  const D = window.RECEPCAO;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const alturaTopo = () => $("#topo").offsetHeight;
+
+  const SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+  // Datas "AAAA-MM-DD" lidas no fuso local (new Date("2027-02-22") seria meia-noite UTC).
+  const dias = D.dias.map((d, i) => {
+    const [a, m, dd] = d.data.split("-").map(Number);
+    const dt = new Date(a, m - 1, dd);
+    return {
+      ...d, i, n: i + 1, id: `dia-${i + 1}`,
+      num: dd, mes: MESES[m - 1], mesLongo: MESES_LONGOS[m - 1],
+      semana: SEMANA[dt.getDay()], semanaCurta: SEMANA[dt.getDay()].slice(0, 3),
+    };
+  });
+
+  const seta = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const externo = (href) => /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "";
+
+  /* ---------- Conteúdo ---------- */
+  $$("[data-periodo]").forEach((el) => (el.textContent = D.periodo.charAt(0).toUpperCase() + D.periodo.slice(1)));
+  if (D.provisorio) $("[data-provisorio]").hidden = false;
+
+  const itemMenu = (d) => `<li><a href="#${d.id}"><span class="mega__num">${d.num}<small>${d.mes}</small></span><strong>${esc(d.semana)} · ${esc(d.tema)}</strong><span class="desc">${esc(d.resumo)}</span></a></li>`;
+  $("[data-mega-dias]").innerHTML = dias.map(itemMenu).join("");
+  $("[data-gaveta-dias]").innerHTML = dias.map((d) => `<li><a href="#${d.id}"><b>${d.semanaCurta} ${d.num}/${String(MESES.indexOf(d.mes) + 1).padStart(2, "0")}</b>${esc(d.tema)}</a></li>`).join("");
+
+  const cardHTML = (d) => {
+    const max = 3, ev = d.eventos.slice(0, max), resto = d.eventos.length - max;
+    return `<button class="card${d.destaque ? " card--destaque" : ""}" type="button" data-abrir="${d.id}" aria-label="${esc(`${d.semana}, ${d.num} de ${d.mesLongo}: ${d.tema}. Ver o dia`)}">
+      <span class="card__cab"><span class="card__semana">${esc(d.semana)}</span><span class="card__dia">Dia ${d.n}</span></span>
+      <span class="card__num">${d.num}<small>${d.mes}</small></span>
+      <h3 class="card__tema">${esc(d.tema)}</h3>
+      <ul class="card__eventos">${ev.map((e) => `<li><b>${esc(e.hora)}</b><span>${esc(e.titulo)}</span></li>`).join("")}${resto > 0 ? `<li><b></b><span class="card__mais">+ ${resto} ${resto > 1 ? "atividades" : "atividade"}</span></li>` : ""}</ul>
+      <span class="card__ver">Ver o dia ${seta}</span>
+    </button>`;
+  };
+  $("[data-cards]").innerHTML = dias.map((d) => `<li>${cardHTML(d)}</li>`).join("");
+
+  // Kit
+  const K = D.kit;
+  $("[data-kit-preco]").outerHTML = K.preco ? `<b>${esc(K.preco)}</b>` : `<span class="nota">${esc(K.precoNota || "Preço a divulgar")}</span>`;
+  $("[data-kit-passos]").innerHTML = K.passos.map((p) => `<li>${esc(p)}</li>`).join("");
+  const linkKit = $("[data-kit-link]");
+  if (K.link) { linkKit.href = K.link; linkKit.target = "_blank"; linkKit.rel = "noopener"; linkKit.insertAdjacentHTML("beforeend", seta); }
+  else { linkKit.setAttribute("aria-disabled", "true"); linkKit.textContent = "Loja do kit abre em breve"; }
+  $("[data-kit-itens]").innerHTML = K.itens.map((it) => `<li class="kit__item">
+      <div class="kit__foto">${it.foto ? `<img src="${esc(it.foto)}" alt="${esc(it.nome)}" loading="lazy">` : `<div class="foto-vazia" style="height:100%">Foto do produto em breve</div>`}</div>
+      <div class="info"><h3>${esc(it.nome)}</h3><p>${esc(it.texto)}</p></div>
+    </li>`).join("");
+
+  // Contatos
+  const ICONES = {
+    whatsapp: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>',
+    instagram: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg>',
+    site: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  };
+  const linkContato = (c, icone, zap) => {
+    const corpo = `<span class="ico${zap ? " ico--zap" : ""}">${ICONES[icone]}</span><span><strong>${esc(c.nome)}</strong><small>${esc(c.usuario || c.texto || "")}</small></span>`;
+    return c.href
+      ? `<li><a href="${esc(c.href)}"${externo(c.href)}>${corpo}<span class="ir">${seta}</span></a></li>`
+      : `<li><div class="vazio">${corpo}<span class="ir">em breve</span></div></li>`;
+  };
+  $("[data-whatsapp]").innerHTML = D.contatos.whatsapp.map((c) => linkContato(c, "whatsapp", true)).join("");
+  $("[data-redes]").innerHTML = D.contatos.redes.map((c) => linkContato(c, c.icone || "instagram")).join("");
+  $("[data-sites]").innerHTML = D.contatos.sites.map((c) => linkContato(c, "site")).join("");
+
+  // FAQ
+  $("[data-faq]").innerHTML = D.faq.map((f) => `<details class="pergunta"><summary>${esc(f.p)}<i aria-hidden="true"></i></summary>
+    <div class="resposta"><p>${esc(f.r)}</p>${f.link ? `<a href="${esc(f.link.href)}"${externo(f.link.href)}>${esc(f.link.rotulo)} →</a>` : ""}</div></details>`).join("");
+  $$(".pergunta").forEach((p) => p.addEventListener("toggle", () => p.classList.toggle("abrindo", p.open)));
+
+  // Conheça a Poli
+  $("[data-conheca]").innerHTML = D.conheca.map((c) => `<li><h3>${esc(c.titulo)}</h3><p>${esc(c.texto)}</p>${c.link
+    ? `<a href="${esc(c.link)}"${externo(c.link)}>${esc(c.rotulo || "Saiba mais")} ${seta}</a>`
+    : `<span class="embreve">Link em breve</span>`}</li>`).join("");
+
+  /* ---------- Hero rotativo ---------- */
+  const hero = $(".hero");
+  const TEMPO = 5000;
+  hero.style.setProperty("--tempo", TEMPO + "ms");
+  $("[data-hero]").innerHTML = D.hero.map((s, i) => `<div class="slide${i === 0 ? " ativo" : ""}" id="slide-${i}" role="tabpanel" aria-roledescription="slide" aria-label="${i + 1} de ${D.hero.length}"${i ? ' aria-hidden="true"' : ""}>
+      ${s.imagem ? `<div class="slide__img" style="background-image:url('${esc(s.imagem)}')"></div>` : ""}
+      ${i === 0 ? "<h1>" : '<p class="h1" role="heading" aria-level="2">'}${esc(s.titulo)}${i === 0 ? "</h1>" : "</p>"}
+      <p>${esc(s.texto)}</p>
+      ${s.nota ? `<p class="nota">${esc(s.nota)}</p>` : ""}
+      <a class="botao ${i === 0 ? "botao--sol" : "botao--claro"}" href="${esc(s.botao.href)}">${esc(s.botao.rotulo)} ${seta}</a>
+    </div>`).join("");
+  $("[data-hero-pontos]").innerHTML = D.hero.map((_, i) => `<button type="button" role="tab" aria-controls="slide-${i}" aria-selected="${i === 0}" aria-label="Mensagem ${i + 1}"><i></i></button>`).join("");
+
+  let atual = 0, timer = null, inicioT = 0, resta = TEMPO, pausas = new Set();
+  const mostrar = (i) => {
+    atual = (i + D.hero.length) % D.hero.length;
+    $$(".slide", hero).forEach((s, k) => { s.classList.toggle("ativo", k === atual); s.toggleAttribute("aria-hidden", k !== atual); });
+    $$("[data-hero-pontos] button").forEach((b, k) => b.setAttribute("aria-selected", k === atual));
+    hero.dataset.ativo = String(atual);
+    resta = TEMPO; agendar();
+  };
+  const agendar = () => {
+    clearTimeout(timer);
+    if (pausas.size) return;
+    inicioT = performance.now();
+    timer = setTimeout(() => mostrar(atual + 1), resta);
+  };
+  const pausar = (motivo) => {
+    if (!pausas.size) { clearTimeout(timer); resta = Math.max(0, resta - (performance.now() - inicioT)); }
+    pausas.add(motivo); hero.classList.add("pausado");
+  };
+  const retomar = (motivo) => {
+    pausas.delete(motivo);
+    if (!pausas.size) { hero.classList.remove("pausado"); agendar(); }
+  };
+  hero.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && pausar("mouse"));
+  hero.addEventListener("pointerleave", () => retomar("mouse"));
+  hero.addEventListener("focusin", () => pausar("foco"));
+  hero.addEventListener("focusout", (e) => !hero.contains(e.relatedTarget) && retomar("foco"));
+  document.addEventListener("visibilitychange", () => (document.hidden ? pausar("aba") : retomar("aba")));
+  $$("[data-hero-pontos] button").forEach((b, k) => b.addEventListener("click", () => mostrar(k)));
+  new IntersectionObserver(([e]) => (e.isIntersecting ? retomar("fora") : pausar("fora"))).observe(hero);
+  agendar();
+
+  /* ---------- Calendário: trilho com cards que crescem ao entrar ---------- */
+  const trilho = $("[data-trilho]");
+  const itens = $$(".trilho__lista > li");
+  // Observa o <li> (que não é escalado) para não realimentar a medida.
+  const obsCards = new IntersectionObserver((entradas) => {
+    entradas.forEach((e) => {
+      const r = Math.min(1, e.intersectionRatio * 1.12);
+      e.target.firstElementChild.style.setProperty("--s", (0.84 + 0.16 * r).toFixed(3));
+    });
+  }, { root: trilho, threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+  itens.forEach((li) => obsCards.observe(li));
+
+  const passo = () => (itens[1]?.offsetLeft - itens[0]?.offsetLeft) || 300;
+  const [btnVolta, btnVai] = $$("[data-cal]");
+  $$("[data-cal]").forEach((b) => b.addEventListener("click", () => trilho.scrollBy({ left: Number(b.dataset.cal) * passo() * 2, behavior: calmo() ? "auto" : "smooth" })));
+  const atualizarSetas = () => {
+    btnVolta.disabled = trilho.scrollLeft < 4;
+    btnVai.disabled = trilho.scrollLeft + trilho.clientWidth > trilho.scrollWidth - 4;
+  };
+  trilho.addEventListener("scroll", atualizarSetas, { passive: true });
+  addEventListener("resize", atualizarSetas);
+  atualizarSetas();
+  trilho.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    trilho.scrollBy({ left: (e.key === "ArrowRight" ? 1 : -1) * passo(), behavior: calmo() ? "auto" : "smooth" });
+  });
+
+  // Arrastar com o mouse (no toque, a rolagem nativa já resolve)
+  let arraste = null, arrastou = false;
+  trilho.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    arraste = { x: e.clientX, s: trilho.scrollLeft, id: e.pointerId }; arrastou = false;
+  });
+  trilho.addEventListener("pointermove", (e) => {
+    if (!arraste) return;
+    const dx = e.clientX - arraste.x;
+    if (!arrastou && Math.abs(dx) > 6) { arrastou = true; trilho.classList.add("arrastando"); trilho.setPointerCapture(arraste.id); }
+    if (arrastou) trilho.scrollLeft = arraste.s - dx;
+  });
+  const soltar = () => {
+    if (!arraste) return;
+    arraste = null;
+    if (arrastou) {
+      // Reativa o snap a partir da posição atual, sem salto
+      const x = trilho.scrollLeft;
+      trilho.classList.remove("arrastando");
+      trilho.scrollLeft = x;
+    }
+  };
+  trilho.addEventListener("pointerup", soltar);
+  trilho.addEventListener("pointercancel", soltar);
+  trilho.addEventListener("click", (e) => { if (arrastou) { e.preventDefault(); e.stopPropagation(); arrastou = false; } }, true);
+  trilho.addEventListener("dragstart", (e) => e.preventDefault());
+
+  /* ---------- Página do dia ---------- */
+  const telaDia = $("#dia");
+  const conteudoDia = $("[data-dia-conteudo]");
+  const rolagemDia = $("[data-dia-rolagem]");
+  let diaAberto = -1, animando = false;
+
+  const fotosHTML = (d) => {
+    const fotos = (d.fotos || []).map((f) => (typeof f === "string" ? { src: f, legenda: "" } : f));
+    if (fotos.length) return fotos.slice(0, 5).map((f) => `<figure style="margin:0"><img src="${esc(f.src)}" alt="${esc(f.legenda || `Foto de ${d.tema} em anos anteriores`)}" loading="lazy"></figure>`).join("");
+    return Array.from({ length: 5 }, (_, k) => `<div class="foto-vazia">${k === 0 ? "Fotos da recepção de anos anteriores em breve" : ""}</div>`).join("");
+  };
+  const paginaDia = (d) => `
+    <header class="dia__cab">
+      <span class="dia__num" aria-hidden="true">${d.num}</span>
+      <div><p class="data">${esc(d.semana)}, ${d.num} de ${d.mesLongo} · Dia ${d.n} de ${dias.length}</p><h1 id="dia-titulo" tabindex="-1">${esc(d.tema)}</h1></div>
+      <p class="intro">${esc(d.intro)}</p>
+    </header>
+    <div class="dia__corpo">
+      <div class="galeria">${fotosHTML(d)}</div>
+      <div class="dia__secoes">
+        <section aria-labelledby="prog-titulo">
+          <h2 id="prog-titulo">Programação</h2>
+          <ol class="linha-tempo">${d.eventos.map((e) => `<li class="evento">
+            <span class="evento__hora">${esc(e.hora)}</span>
+            <div><h3>${esc(e.titulo)}</h3>
+              <p class="evento__local">${esc(e.local)} <span class="tag${e.onde === "fora" ? " tag--fora" : ""}">${e.onde === "fora" ? "Fora da Poli" : "Na Poli"}</span></p>
+              <p>${esc(e.texto)}</p></div></li>`).join("")}</ol>
+        </section>
+        <aside class="dia__lado">
+          <h3>Antes de sair de casa</h3>
+          <p>Confira as dicas de roupa e como chegar nas dúvidas frequentes. Mudanças de última hora saem no grupo de WhatsApp dos bixos.</p>
+          <a class="botao" href="#faq">Ver as dúvidas</a>
+          ${D.provisorio ? '<span class="selo">Programação provisória</span>' : ""}
+        </aside>
+      </div>
+      <nav class="dia__outros" aria-label="Outros dias">${dias.map((o) => `<a href="#${o.id}"${o.i === d.i ? ' aria-current="page"' : ""}><span>${o.semanaCurta}</span><b>${o.num}</b></a>`).join("")}</nav>
+    </div>`;
+
+  const preencherDia = (i) => {
+    const d = dias[i];
+    conteudoDia.innerHTML = paginaDia(d);
+    conteudoDia.classList.remove("entra"); void conteudoDia.offsetWidth; conteudoDia.classList.add("entra");
+    $("[data-dia-ir='-1']").disabled = i === 0;
+    $("[data-dia-ir='1']").disabled = i === dias.length - 1;
+    rolagemDia.scrollTop = 0;
+    document.title = `${d.tema} · Semana de Recepção Poli ${D.ano}`;
+    diaAberto = i;
+  };
+
+  const espera = (anim) => anim.finished.catch(() => {});
+  const areaDia = () => ({ top: alturaTopo(), left: 0, width: innerWidth, height: innerHeight - alturaTopo() });
+  const visivel = (r) => r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > alturaTopo() && r.top < innerHeight;
+  const retanguloCard = (card) => {
+    const r = card.getBoundingClientRect();
+    if (visivel(r)) return r;
+    // Card fora da tela (veio do menu): o giro começa no centro da tela.
+    const w = Math.min(290, innerWidth * .78), h = 420;
+    return { top: alturaTopo() + (innerHeight - alturaTopo() - h) / 2, left: (innerWidth - w) / 2, width: w, height: h };
+  };
+  const criarVirada = (card, r) => {
+    const v = document.createElement("div");
+    v.className = "virada";
+    Object.assign(v.style, { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px" });
+    v.innerHTML = `<div class="virada__giro"><div class="virada__face">${card.outerHTML}</div><div class="virada__face virada__verso"></div></div>`;
+    document.body.appendChild(v);
+    return v;
+  };
+  const px = (r) => ({ top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px" });
+
+  async function abrirDia(i, animar = true) {
+    if (i < 0 || i >= dias.length) return;
+    $("#topo").classList.remove("mega-aberto");
+    fecharMega(); fecharGaveta();
+    if (diaAberto >= 0) {
+      // Já está aberto: troca o conteúdo
+      preencherDia(i);
+      $("#dia-titulo").focus({ preventScroll: true });
+      return;
+    }
+    if (animando) return;
+    animando = true;
+    const card = $(`[data-abrir="${dias[i].id}"]`);
+    if (animar && !calmo() && card) {
+      const r = retanguloCard(card);
+      const v = criarVirada(card, r);
+      const giro = $(".virada__giro", v), verso = $(".virada__verso", v);
+      card.style.visibility = "hidden";
+      await espera(giro.animate([
+        { transform: "rotateY(0) scale(1)" },
+        { transform: "rotateY(90deg) scale(1.06)", offset: .5 },
+        { transform: "rotateY(180deg) scale(1)" },
+      ], { duration: 520, easing: "cubic-bezier(.45,0,.25,1)", fill: "forwards" }));
+      verso.animate([{ borderRadius: "14px" }, { borderRadius: "0px" }], { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+      await espera(v.animate([px(r), px(areaDia())], { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
+      preencherDia(i);
+      telaDia.hidden = false;
+      rolagemDia.scrollTop = 0;
+      v.remove();
+      card.style.visibility = "";
+    } else {
+      preencherDia(i);
+      telaDia.hidden = false;
+      rolagemDia.scrollTop = 0;
+      if (!calmo()) telaDia.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+    }
+    $("#dia-titulo").focus({ preventScroll: true });
+    animando = false;
+  }
+
+  async function fecharDia(animar = true) {
+    if (diaAberto < 0 || animando) return;
+    animando = true;
+    const i = diaAberto;
+    const card = $(`[data-abrir="${dias[i].id}"]`);
+    // Leva o calendário e o card para a tela antes de medir
+    const sec = $("#calendario");
+    if (animar && !calmo()) {
+      const topoSec = sec.getBoundingClientRect().top + scrollY - alturaTopo();
+      const fora = scrollY > topoSec + sec.offsetHeight - 200 || scrollY < topoSec - innerHeight + 300;
+      if (fora) scrollTo({ top: topoSec, behavior: "instant" });
+      const li = card.parentElement;
+      const alvoX = li.offsetLeft - parseFloat(getComputedStyle(trilho).scrollPaddingLeft || 0);
+      if (li.offsetLeft < trilho.scrollLeft || li.offsetLeft + li.offsetWidth > trilho.scrollLeft + trilho.clientWidth) trilho.scrollTo({ left: alvoX, behavior: "instant" });
+      card.style.setProperty("--s", "1");
+      const r = card.getBoundingClientRect();
+      const v = criarVirada(card, areaDia());
+      const giro = $(".virada__giro", v), verso = $(".virada__verso", v);
+      giro.style.transform = "rotateY(180deg)";
+      verso.style.borderRadius = "0px";
+      card.style.visibility = "hidden";
+      telaDia.hidden = true;
+      verso.animate([{ borderRadius: "0px" }, { borderRadius: "14px" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+      await espera(v.animate([px(areaDia()), px(r)], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
+      await espera(giro.animate([
+        { transform: "rotateY(180deg)" },
+        { transform: "rotateY(90deg) scale(1.04)", offset: .5 },
+        { transform: "rotateY(0) scale(1)" },
+      ], { duration: 460, easing: "cubic-bezier(.45,0,.25,1)", fill: "forwards" }));
+      v.remove();
+      card.style.visibility = "";
+    } else {
+      telaDia.hidden = true;
+    }
+    document.title = `Semana de Recepção Poli ${D.ano}`;
+    diaAberto = -1;
+    animando = false;
+    card?.focus({ preventScroll: true });
+  }
+
+  // Rotas: #dia-N abre o dia; qualquer outro endereço fecha.
+  const indiceDoHash = () => { const m = /^#dia-(\d+)$/.exec(location.hash); return m ? Number(m[1]) - 1 : -1; };
+  let abertoPorClique = false;
+  const rota = async (animar = true) => {
+    const i = indiceDoHash();
+    if (i >= 0 && i < dias.length) return abrirDia(i, animar);
+    if (diaAberto >= 0) {
+      const destino = location.hash && location.hash !== "#calendario" ? document.getElementById(location.hash.slice(1)) : null;
+      await fecharDia(!destino);
+      if (destino) destino.scrollIntoView({ behavior: calmo() ? "auto" : "smooth" });
+    }
+  };
+  addEventListener("hashchange", () => rota(true));
+
+  $$("[data-abrir]").forEach((c) => c.addEventListener("click", () => {
+    abertoPorClique = true;
+    location.hash = c.dataset.abrir;
+  }));
+  $("[data-fechar-dia]").addEventListener("click", () => {
+    if (abertoPorClique && history.length > 1) { abertoPorClique = false; history.back(); }
+    else location.hash = "calendario";
+  });
+  $$("[data-dia-ir]").forEach((b) => b.addEventListener("click", () => {
+    const i = diaAberto + Number(b.dataset.diaIr);
+    if (i >= 0 && i < dias.length) location.replace("#" + dias[i].id);
+  }));
+  conteudoDia.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#dia-"]');
+    if (a) { e.preventDefault(); location.replace(a.getAttribute("href")); }
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!$("#mega").hidden) { fecharMega(); $(".topo__link--menu").focus(); }
+    else if (!$("#gaveta").hidden) fecharGaveta();
+    else if (diaAberto >= 0) $("[data-fechar-dia]").click();
+  });
+
+  /* ---------- Cabeçalho: mega menu, gaveta e sumário ---------- */
+  const btnMega = $(".topo__link--menu"), mega = $("#mega");
+  function fecharMega() { mega.hidden = true; btnMega.setAttribute("aria-expanded", "false"); }
+  btnMega.addEventListener("click", () => {
+    const abrir = mega.hidden;
+    mega.hidden = !abrir; btnMega.setAttribute("aria-expanded", String(abrir));
+  });
+  document.addEventListener("click", (e) => { if (!mega.hidden && !mega.contains(e.target) && !btnMega.contains(e.target)) fecharMega(); });
+  mega.addEventListener("click", (e) => { if (e.target.closest("a")) fecharMega(); });
+
+  const btnGaveta = $(".topo__menu"), gaveta = $("#gaveta");
+  function fecharGaveta() { gaveta.hidden = true; btnGaveta.setAttribute("aria-expanded", "false"); document.body.classList.remove("travado"); }
+  btnGaveta.addEventListener("click", () => {
+    if (gaveta.hidden) { gaveta.hidden = false; btnGaveta.setAttribute("aria-expanded", "true"); document.body.classList.add("travado"); }
+    else fecharGaveta();
+  });
+  gaveta.addEventListener("click", (e) => { if (e.target.closest("a")) fecharGaveta(); });
+
+  // Links de seção também fecham a página do dia (via hashchange). Se o hash não mudar, rola mesmo assim.
+  $$('a[href^="#"]:not([href^="#dia-"])').forEach((a) => a.addEventListener("click", (e) => {
+    if (a.getAttribute("href") === location.hash) {
+      e.preventDefault();
+      if (diaAberto >= 0) rota(); else document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({ behavior: calmo() ? "auto" : "smooth" });
+    }
+  }));
+
+  const topo = $("#topo");
+  const marcarTopo = () => topo.classList.toggle("rolou", scrollY > 8);
+  addEventListener("scroll", marcarTopo, { passive: true }); marcarTopo();
+
+  const linksSecao = $$(".topo__link[data-secao]");
+  const obsSecoes = new IntersectionObserver((entradas) => {
+    entradas.forEach((e) => {
+      if (!e.isIntersecting) return;
+      linksSecao.forEach((l) => l.classList.toggle("ativo", l.dataset.secao === e.target.id));
+    });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  $$("main > section").forEach((s) => obsSecoes.observe(s));
+
+  /* ---------- Revelar ao rolar ---------- */
+  const revelar = $$(".secao h2, .secao__sub, .contato__grade, .kit__itens, .faq__lista, .conheca__grade");
+  if (!calmo()) {
+    revelar.forEach((el) => el.classList.add("revela"));
+    const obsRevela = new IntersectionObserver((entradas) => entradas.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("visivel"); obsRevela.unobserve(e.target); }
+    }), { rootMargin: "0px 0px -8% 0px" });
+    revelar.forEach((el) => obsRevela.observe(el));
+  }
+
+  // Endereço inicial: abre direto um dia (#dia-3) sem animação.
+  if (indiceDoHash() >= 0) rota(false);
+})();

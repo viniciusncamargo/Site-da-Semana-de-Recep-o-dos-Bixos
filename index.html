@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Semana de Recepção Poli 2027</title>
+  <meta name="claude:search" content="Site da Semana de Recepção 2027 da Escola Politécnica, feito pelo Grêmio Politécnico para os calouros. Mostra o calendário dos oito dias em cartões que giram e abrem a página de cada dia, o kit bixo, contatos, perguntas frequentes e um guia rápido da Poli. Visual azul e amarelo, com cabeçalho fixo que funciona como sumário.">
+  <meta name="description" content="Programação da Semana de Recepção 2027 da Poli, kit bixo, contatos, perguntas frequentes e tudo o que você pode fazer na Escola Politécnica.">
+  <meta name="theme-color" content="#222e84">
+  <link rel="icon" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo" id="topo">
+    <div class="topo__linha">
+      <button class="topo__menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="gaveta">
+        <span></span><span></span><span></span>
+      </button>
+      <a class="topo__marca" href="#inicio" aria-label="Semana de Recepção Poli 2027, voltar ao início">
+        <img src="img/logo-gremio.png" alt="" width="40" height="40">
+        <span>Semana de Recepção <b>Poli 2027</b></span>
+      </a>
+      <nav class="topo__nav" aria-label="Seções">
+        <button class="topo__link topo__link--menu" type="button" data-secao="calendario" aria-expanded="false" aria-controls="mega">
+          Calendário
+          <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <a class="topo__link" href="#kit" data-secao="kit">Kit bixo</a>
+        <a class="topo__link" href="#contato" data-secao="contato">Contato</a>
+        <a class="topo__link" href="#faq" data-secao="faq">FAQ</a>
+        <a class="topo__link" href="#conheca" data-secao="conheca">Conheça a Poli</a>
+      </nav>
+    </div>
+
+    <!-- Menu do calendário (estilo mega menu) -->
+    <div class="mega" id="mega" hidden>
+      <div class="mega__caixa">
+        <div class="mega__lado">
+          <p class="mega__titulo">Semana de Recepção</p>
+          <p class="mega__periodo" data-periodo></p>
+          <a class="mega__todos" href="#calendario">Ver o calendário completo</a>
+        </div>
+        <ul class="mega__dias" data-mega-dias></ul>
+      </div>
+    </div>
+  </header>
+
+  <!-- Gaveta do celular -->
+  <div class="gaveta" id="gaveta" hidden>
+    <nav class="gaveta__nav" aria-label="Menu">
+      <details class="gaveta__cal">
+        <summary>Calendário</summary>
+        <ul data-gaveta-dias></ul>
+      </details>
+      <a href="#kit">Kit bixo</a>
+      <a href="#contato">Contato</a>
+      <a href="#faq">FAQ</a>
+      <a href="#conheca">Conheça a Poli</a>
+    </nav>
+  </div>
+
+  <main id="conteudo">
+
+    <!-- 1. Boas-vindas / kit bixo -->
+    <section class="inicio" id="inicio" aria-roledescription="carrossel" aria-label="Boas-vindas">
+      <div class="hero">
+        <div class="hero__rato" aria-hidden="true"></div>
+        <div class="hero__slides" data-hero></div>
+        <div class="hero__controles">
+          <div class="hero__pontos" role="tablist" aria-label="Escolher mensagem" data-hero-pontos></div>
+        </div>
+        <div class="hero__horizonte" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <!-- 2. Calendário -->
+    <section class="secao calendario" id="calendario" aria-labelledby="cal-titulo">
+      <div class="container secao__topo">
+        <div>
+          <h2 id="cal-titulo">Oito dias para conhecer a Poli</h2>
+          <p class="secao__sub"><span data-periodo></span>. Dentro e fora da Poli, cada dia conta para a integração. Toque em um dia para ver tudo o que vai rolar.</p>
+        </div>
+        <div class="cal__setas">
+          <span class="selo" data-provisorio hidden>Programação provisória</span>
+          <button class="seta" type="button" data-cal="-1" aria-label="Dias anteriores"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="seta" type="button" data-cal="1" aria-label="Próximos dias"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </div>
+      <div class="trilho" data-trilho tabindex="-1">
+        <ol class="trilho__lista" data-cards></ol>
+      </div>
+    </section>
+
+    <!-- 3. Kit bixo -->
+    <section class="secao kit" id="kit" aria-labelledby="kit-titulo">
+      <div class="container kit__grade">
+        <div class="kit__texto">
+          <h2 id="kit-titulo">Kit bixo</h2>
+          <p class="secao__sub">Tudo o que você vai usar na semana de recepção, e muito depois dela.</p>
+          <div class="kit__preco"><span data-kit-preco></span></div>
+          <h3>Como comprar</h3>
+          <ol class="passos" data-kit-passos></ol>
+          <a class="botao botao--sol" data-kit-link>Comprar o kit</a>
+        </div>
+        <ul class="kit__itens" data-kit-itens></ul>
+      </div>
+    </section>
+
+    <!-- 4. Contato -->
+    <section class="secao contato" id="contato" aria-labelledby="contato-titulo">
+      <div class="container">
+        <h2 id="contato-titulo">Fique por dentro</h2>
+        <p class="secao__sub">Entre no grupo dos bixos e siga quem organiza a semana. Os avisos de última hora saem por lá.</p>
+        <div class="contato__grade">
+          <div class="contato__col">
+            <h3>Grupos de WhatsApp</h3>
+            <ul class="lista-links" data-whatsapp></ul>
+          </div>
+          <div class="contato__col">
+            <h3>Redes sociais</h3>
+            <ul class="lista-links" data-redes></ul>
+          </div>
+          <div class="contato__col">
+            <h3>Sites oficiais</h3>
+            <ul class="lista-links" data-sites></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FAQ -->
+    <section class="secao faq" id="faq" aria-labelledby="faq-titulo">
+      <div class="container faq__grade">
+        <div>
+          <h2 id="faq-titulo">Dúvidas sobre a semana</h2>
+          <p class="secao__sub">O que vestir, como chegar e onde encontrar a galera. Não achou a sua dúvida? Pergunte no grupo dos bixos.</p>
+        </div>
+        <div class="faq__lista" data-faq></div>
+      </div>
+    </section>
+
+    <!-- 6. Conheça a Poli -->
+    <section class="secao conheca" id="conheca" aria-labelledby="conheca-titulo">
+      <div class="container">
+        <h2 id="conheca-titulo">Conheça a Poli</h2>
+        <p class="secao__sub">A semana passa, a Poli fica. Um pouco do que dá para fazer nos próximos cinco anos.</p>
+        <ul class="conheca__grade" data-conheca></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="container rodape__grade">
+      <div class="rodape__marca">
+        <img src="img/logo-gremio-branco.png" alt="Grêmio Politécnico da USP" width="56" height="56">
+        <p>Semana de Recepção Poli 2027<br><span>Feito pelo Grêmio Politécnico</span></p>
+      </div>
+      <nav class="rodape__links" aria-label="Rodapé">
+        <a href="#calendario">Calendário</a>
+        <a href="#kit">Kit bixo</a>
+        <a href="#contato">Contato</a>
+        <a href="#faq">FAQ</a>
+        <a href="#conheca">Conheça a Poli</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Página de cada dia (abre quando um cartão é clicado) -->
+  <div class="dia" id="dia" role="region" aria-labelledby="dia-titulo" hidden>
+    <div class="dia__rolagem" data-dia-rolagem>
+      <div class="dia__barra">
+        <button class="dia__voltar" type="button" data-fechar-dia>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Calendário
+        </button>
+        <div class="dia__navs">
+          <button class="seta seta--clara" type="button" data-dia-ir="-1" aria-label="Dia anterior"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="seta seta--clara" type="button" data-dia-ir="1" aria-label="Próximo dia"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </div>
+      <div class="dia__conteudo" data-dia-conteudo></div>
+    </div>
+  </div>
+
+  <script src="dados/recepcao.js"></script>
+  <script src="js/site.js"></script>
+</body>
+</html>

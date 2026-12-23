@@ -516,6 +516,10 @@
   }, { rootMargin: "-45% 0px -50% 0px" });
   $$("main > section").forEach((s) => obsSecoes.observe(s));
 
+  /* ---------- Fotos de fundo (js/fotos.js) ---------- */
+  window.criarFotos?.({ calmo });
+  $("[data-creditos]").innerHTML = "Fotos de fundo: " + D.creditosFotos.map((c) => `<a href="${esc(c.link)}"${externo(c.link)}>${esc(c.texto)}</a> (<a href="${esc(c.licencaLink)}"${externo(c.licencaLink)}>${esc(c.licenca)}</a>)`).join(", ") + ". Recortadas e com ajuste de cor.";
+
   /* ---------- Revelar ao rolar ---------- */
   const revelar = $$(".secao h2, .secao__sub, .contato__grade, .kit__itens, .faq__lista, .conheca__grade");
   if (!calmo()) {

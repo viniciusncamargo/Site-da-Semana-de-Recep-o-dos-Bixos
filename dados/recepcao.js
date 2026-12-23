@@ -8,6 +8,13 @@
   - provisorio: true mostra o aviso "Programação provisória" no calendário.
 */
 window.RECEPCAO = {
+  // Autores das fotos de fundo. A licença exige o crédito: se trocar uma foto, atualize aqui.
+  creditosFotos: [
+    { texto: "campus, Rafael Vianna Croffi", link: "https://commons.wikimedia.org/wiki/File:Cidade_Universit%C3%A1ria_USP.jpg", licenca: "CC BY 2.0", licencaLink: "https://creativecommons.org/licenses/by/2.0/deed.pt-br" },
+    { texto: "Praça do Relógio, Rafael Vianna Croffi", link: "https://commons.wikimedia.org/wiki/File:Na_torre_do_Rel%C3%B3gio_USP_(11143914244).jpg", licenca: "CC BY 2.0", licencaLink: "https://creativecommons.org/licenses/by/2.0/deed.pt-br" },
+    { texto: "Torre do Relógio, VictorAyabe", link: "https://commons.wikimedia.org/wiki/File:Torre_do_Rel%C3%B3gio_-_S%C3%A3o_Paulo_-_2026.09.12.jpg", licenca: "CC BY-SA 4.0", licencaLink: "https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" }
+  ],
+
   ano: 2027,
   provisorio: true,
   periodo: "22 de fevereiro a 1º de março",

@@ -3,26 +3,10 @@
    Como funciona: cada gota é um círculo macio somado em uma textura (o "campo"), com um canal por cor.
    O sombreador corta esse campo em um limite, o que junta as gotas próximas como tinta de verdade,
    e calcula o brilho a partir do relevo. Sem WebGL2, o site usa manchas simples em CSS (classe .sem-tinta). */
-window.criarTinta = (hero, opcoes) => {
+/* ---------- Base comum: sombreadores e utilitários, usados aqui e em fotos.js ---------- */
+window.TintaGL = (() => {
   "use strict";
-  const { calmo } = opcoes;
-
-  /* ---------- Ajustes ---------- */
-  const PAPEL = "#fbfbfe";
-  const SLIDES = [
-    { fundo: PAPEL, borda: 0, cores: ["#ffcb3a", "#ff7352", "#b59dff", "#5f90ff"] },
-    { fundo: "#ffd84d", borda: 1, cores: ["#ffffff", "#ff7352", "#b59dff", "#5f90ff"] },
-  ];
   const MARGEM = 36;         // folga em volta da textura, para o contorno não ser cortado na beirada
-  const SOBRA = 84;          // quanto a tinta escorre abaixo da abertura, em px
-  const ONDA_MS = 1500;      // duração da onda que troca de slide
-  const VIDA = 3400;         // tempo até a pincelada do mouse secar e sumir
-  const MAX = 1500;          // máximo de gotas ao mesmo tempo
-
-  const base = hero.querySelector(".hero__tinta");
-  const onda = hero.querySelector(".hero__onda");
-
-  /* ---------- Sombreadores ---------- */
   const COMUM = `#version 300 es
   precision highp float;
   uniform vec2 tam;        // tamanho da tela de pintura, em px de CSS
@@ -88,6 +72,54 @@ window.criarTinta = (hero, opcoes) => {
   precision mediump float; in vec2 v; flat in vec4 peso; out vec4 saida;
   void main(){ float k = max(0., 1. - dot(v, v)); saida = peso * k * k; }`;
 
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const programa = (gl, v, f) => {
+    const p = gl.createProgram();
+    [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(([tipo, fonte]) => {
+      const s = gl.createShader(tipo);
+      gl.shaderSource(s, fonte); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    });
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
+    const u = {};
+    for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
+      const nome = gl.getActiveUniform(p, i).name; u[nome.replace("[0]", "")] = gl.getUniformLocation(p, nome);
+    }
+    return { p, u, a: (nome) => gl.getAttribLocation(p, nome) };
+  };
+  const quadro = (gl, prog) => {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(prog.a("q")); gl.vertexAttribPointer(prog.a("q"), 2, gl.FLOAT, false, 0, 0);
+    return vao;
+  };
+  return { MARGEM, COMUM, V_TELA, V_GOTA, F_GOTA, rgb, programa, quadro };
+})();
+
+/* ---------- Abertura ---------- */
+window.criarTinta = (hero, opcoes) => {
+  "use strict";
+  const { calmo } = opcoes;
+  const { MARGEM, COMUM, V_TELA, V_GOTA, F_GOTA, rgb, programa, quadro } = window.TintaGL;
+
+  /* ---------- Ajustes ---------- */
+  const PAPEL = "#fbfbfe";
+  const SLIDES = [
+    { fundo: PAPEL, borda: 0, cores: ["#ffcb3a", "#ff7352", "#b59dff", "#5f90ff"] },
+    { fundo: "#ffd84d", borda: 1, cores: ["#ffffff", "#ff7352", "#b59dff", "#5f90ff"] },
+  ];
+  const SOBRA = 84;          // quanto a tinta escorre abaixo da abertura, em px
+  const ONDA_MS = 1500;      // duração da onda que troca de slide
+  const VIDA = 3400;         // tempo até a pincelada do mouse secar e sumir
+  const MAX = 1500;          // máximo de gotas ao mesmo tempo
+
+  const base = hero.querySelector(".hero__tinta");
+  const onda = hero.querySelector(".hero__onda");
+
+  /* ---------- Sombreadores ---------- */
   const F_BASE = COMUM + `
   uniform sampler2D campo; uniform vec3 cores[4]; uniform vec3 fundo; uniform float temBorda; uniform float escala;
   const float T = .25;
@@ -172,31 +204,6 @@ window.criarTinta = (hero, opcoes) => {
   }`.replace("SOBRA_PX", SOBRA.toFixed(1));
 
   /* ---------- WebGL ---------- */
-  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  const programa = (gl, v, f) => {
-    const p = gl.createProgram();
-    [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(([tipo, fonte]) => {
-      const s = gl.createShader(tipo);
-      gl.shaderSource(s, fonte); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
-      gl.attachShader(p, s);
-    });
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
-    const u = {};
-    for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
-      const nome = gl.getActiveUniform(p, i).name; u[nome.replace("[0]", "")] = gl.getUniformLocation(p, nome);
-    }
-    return { p, u, a: (nome) => gl.getAttribLocation(p, nome) };
-  };
-  const quadro = (gl, prog) => {
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(prog.a("q")); gl.vertexAttribPointer(prog.a("q"), 2, gl.FLOAT, false, 0, 0);
-    return vao;
-  };
-
   const OPC = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false };
   let gl, glo, pGota, pBase, pOnda, vaoGota, vaoBase, vaoOnda, bufGotas, tex, fbo;
   const dados = new Float32Array(MAX * 5);

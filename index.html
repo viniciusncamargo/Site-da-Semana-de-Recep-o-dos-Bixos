@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Nunito:wght@400;600;700;800&display=swap">
-  <!-- Ao mudar o CSS, o JS ou os dados, troque o número depois de "?v=" nos quatro arquivos:
+  <!-- Ao mudar o CSS, o JS ou os dados, troque o número depois de "?v=" nos cinco arquivos:
        evita que o navegador misture versões antigas e novas. -->
-  <link rel="stylesheet" href="css/estilo.css?v=6">
+  <link rel="stylesheet" href="css/estilo.css?v=7">
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -115,6 +115,13 @@
 
     <!-- 4. Contato -->
     <section class="secao contato" id="contato" aria-labelledby="contato-titulo">
+      <div class="foto" data-foto="campus" data-x="0.74" data-y="0.34" data-capa="#222e84" data-anel="azul" aria-hidden="true">
+        <picture>
+          <source media="(max-width: 760px)" srcset="img/fundo-campus-p.webp">
+          <img src="img/fundo-campus.webp" alt="" loading="lazy" decoding="async">
+        </picture>
+        <canvas></canvas>
+      </div>
       <div class="container">
         <h2 id="contato-titulo">Fique por dentro</h2>
         <p class="secao__sub">Entre no grupo dos bixos e siga quem organiza a semana. Os avisos de última hora saem por lá.</p>
@@ -148,15 +155,33 @@
 
     <!-- 6. Conheça a Poli -->
     <section class="secao conheca" id="conheca" aria-labelledby="conheca-titulo">
+      <div class="faixa">
+        <div class="foto" data-foto="poli" data-x="0.62" data-y="0.46" data-capa="#f1f3f8" data-anel="claro" aria-hidden="true">
+          <picture>
+          <source media="(max-width: 760px)" srcset="img/fundo-poli-p.webp">
+          <img src="img/fundo-poli.webp" alt="" loading="lazy" decoding="async">
+        </picture>
+          <canvas></canvas>
+        </div>
+        <div class="container faixa__texto">
+          <h2 id="conheca-titulo">Conheça a Poli</h2>
+          <p class="secao__sub">A semana passa, a Poli fica. Um pouco do que dá para fazer nos próximos cinco anos.</p>
+        </div>
+      </div>
       <div class="container">
-        <h2 id="conheca-titulo">Conheça a Poli</h2>
-        <p class="secao__sub">A semana passa, a Poli fica. Um pouco do que dá para fazer nos próximos cinco anos.</p>
         <ul class="conheca__grade" data-conheca></ul>
       </div>
     </section>
   </main>
 
   <footer class="rodape">
+    <div class="foto" data-foto="torre" data-x="0.7" data-y="0.42" data-capa="#fbfbfe" data-anel="noite" aria-hidden="true">
+      <picture>
+          <source media="(max-width: 760px)" srcset="img/fundo-torre-p.webp">
+          <img src="img/fundo-torre.webp" alt="" loading="lazy" decoding="async">
+        </picture>
+      <canvas></canvas>
+    </div>
     <div class="container rodape__grade">
       <div class="rodape__marca">
         <img src="img/logo-gremio-branco.png" alt="Grêmio Politécnico da USP" width="56" height="56">
@@ -169,6 +194,7 @@
         <a href="#faq">FAQ</a>
         <a href="#conheca">Conheça a Poli</a>
       </nav>
+      <p class="rodape__fotos" data-creditos></p>
     </div>
   </footer>
 
@@ -189,8 +215,9 @@
     </div>
   </div>
 
-  <script src="dados/recepcao.js?v=6"></script>
-  <script src="js/tinta.js?v=6"></script>
-  <script src="js/site.js?v=6"></script>
+  <script src="dados/recepcao.js?v=7"></script>
+  <script src="js/tinta.js?v=7"></script>
+  <script src="js/fotos.js?v=7"></script>
+  <script src="js/site.js?v=7"></script>
 </body>
 </html>

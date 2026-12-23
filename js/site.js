@@ -81,9 +81,12 @@
     <div class="resposta"><p>${esc(f.r)}</p>${f.link ? `<a href="${esc(f.link.href)}"${externo(f.link.href)}>${esc(f.link.rotulo)} →</a>` : ""}</div></details>`).join("");
   $$(".pergunta").forEach((p) => {
     p.addEventListener("toggle", () => p.classList.toggle("abrindo", p.open));
-    // Clicar em qualquer parte da resposta também fecha (menos em links ou ao selecionar texto).
-    $(".resposta", p).addEventListener("click", (e) => {
-      if (!e.target.closest("a") && getSelection().isCollapsed) p.open = false;
+    // Aberto, o bloco inteiro fecha ao clicar (menos em links ou ao selecionar um trecho do texto).
+    p.addEventListener("click", (e) => {
+      if (!p.open || e.target.closest("summary, a")) return;
+      const s = getSelection();
+      if (!s.isCollapsed && p.contains(s.anchorNode)) return;
+      p.open = false;
     });
   });
 
@@ -260,64 +263,75 @@
   };
 
   const visivel = (r) => r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > alturaTopo() && r.top < innerHeight;
-  const retanguloCard = (card) => {
-    const r = card.getBoundingClientRect();
-    if (visivel(r)) return r;
-    // Card fora da tela (veio do menu): o giro começa no centro da tela.
-    const w = card.offsetWidth, h = card.offsetHeight;
-    return { top: alturaTopo() + (innerHeight - alturaTopo() - h) / 2, left: (raiz.clientWidth - w) / 2, width: w, height: h };
-  };
 
-  // Monta o objeto que gira: card na frente, página do dia em tamanho real (reduzida por escala) no verso.
-  const criarVirada = (card, r, rolagem = 0) => {
+  // Monta os dois lados: o card na frente e a página do dia, em tamanho real, no verso.
+  const criarVirada = (card, rolagem = 0) => {
+    const W = raiz.clientWidth, H = innerHeight - alturaTopo();
+    const r = card.getBoundingClientRect(), naTela = visivel(r);
     const el = document.createElement("div");
     el.className = "virada";
     el.inert = true;
     el.setAttribute("aria-hidden", "true");
-    el.innerHTML = `<div class="virada__face virada__frente">${card.outerHTML}</div>
-      <div class="virada__face virada__verso"><div class="virada__mini">${rolagemDia.innerHTML}</div></div>`;
+    el.innerHTML = `<div class="virada__fundo"></div>
+      <div class="virada__face virada__frente">${card.outerHTML}</div>
+      <div class="virada__face virada__verso">${rolagemDia.innerHTML}</div>`;
     $$("[id]", el).forEach((n) => n.removeAttribute("id"));
-    const frente = $(".card", el), mini = $(".virada__mini", el);
-    frente.style.cssText = `width:${card.offsetWidth}px;height:${card.offsetHeight}px;transform:scale(${r.width / card.offsetWidth})`;
-    const W = raiz.clientWidth;
-    mini.style.width = W + "px";
+    const frente = $(".virada__frente", el), verso = $(".virada__verso", el);
+    const w = card.offsetWidth, h = card.offsetHeight;
+    Object.assign(frente.style, { width: w + "px", height: h + "px" });
+    Object.assign(verso.style, { width: W + "px", height: H + "px" });
+    $(".card", frente).style.visibility = "visible";
+    if (rolagem) $(".dia__conteudo", verso).style.transform = `translateY(${-rolagem}px)`;
     document.body.appendChild(el);
     return {
-      el, frente, mini, verso: $(".virada__verso", el), conteudo: $(".dia__conteudo", el), rolagem,
-      de: r, ate: { top: alturaTopo(), left: 0, width: W, height: innerHeight - alturaTopo() },
+      el, frente, verso, fundo: $(".virada__fundo", el), W, H, w, h, naTela, sombra: getComputedStyle(card).boxShadow,
+      // Centro e escala do card no lugar dele; vindo do menu, com o card fora da tela, começa no centro.
+      x: naTela ? r.left + r.width / 2 : W / 2,
+      y: naTela ? r.top + r.height / 2 - alturaTopo() : H / 2,
+      escala: naTela ? r.width / w : .9,
     };
   };
 
-  const RAIO = 14;
-  const suave = (t) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+  /* Uma única trajetória para os dois lados:
+     1) o card sai do lugar, vai ao centro e gira; 2) com a página à mostra, ela se aproxima até encher a tela.
+     Os lados trocam a 90 graus, quando o objeto está de perfil e não se vê a diferença de proporção. */
+  const VIRA = .62, APROXIMA = .5; // fim do giro e começo da aproximação (0 a 1)
+  const suave = (t) => t * t * t * (t * (6 * t - 15) + 10);
   const trecho = (t, a, b) => suave(Math.min(1, Math.max(0, (t - a) / (b - a))));
-  // t = 0: card no lugar. t = 1: página do dia ocupando a tela.
-  const desenharVirada = (v, t) => {
-    const giro = trecho(t, 0, .68), cresce = trecho(t, .34, 1);
-    const entre = (k) => v.de[k] + (v.ate[k] - v.de[k]) * cresce;
-    const w = entre("width"), h = entre("height");
-    // Os cantos só ficam retos quando as bordas já encostam nas da tela.
-    const raio = RAIO * Math.min(1, (1 - cresce) / .03);
-    v.el.style.width = w + "px";
-    v.el.style.height = h + "px";
-    v.el.style.transform = `translate(${entre("left")}px, ${entre("top")}px) perspective(1600px) rotateY(${180 * giro}deg)`;
-    v.verso.style.borderRadius = raio + "px";
-    v.verso.style.boxShadow = `0 24px 60px -12px rgba(18, 23, 53, ${(.4 * Math.sin(Math.PI * t)).toFixed(3)})`;
-    v.verso.style.setProperty("--borda", (1 - cresce).toFixed(3));
-    v.mini.style.transform = `scale(${w / v.ate.width})`;
-    v.conteudo.style.transform = v.rolagem ? `translateY(${-v.rolagem * cresce}px)` : "";
+  const quadrosVirada = (v) => {
+    const alturaCard = v.h * v.escala;
+    const alturaCentro = Math.max(alturaCard * 1.06, v.H * .6);
+    const sentido = v.x <= v.W / 2 ? 1 : -1; // gira na direção em que se move
+    const N = 60, meio = VIRA / 2;
+    const tempos = [...new Set([...Array.from({ length: N + 1 }, (_, k) => k / N), meio])].sort((p, q) => p - q);
+    const frente = [], verso = [], fundo = [];
+    for (const t of tempos) {
+      const vai = trecho(t, 0, VIRA), perto = trecho(t, APROXIMA, 1);
+      const x = v.x + (v.W / 2 - v.x) * vai, y = v.y + (v.H / 2 - v.y) * vai;
+      const altura = alturaCard + (alturaCentro - alturaCard) * vai + (v.H - alturaCentro) * perto;
+      const angulo = 180 * vai * sentido;
+      const pose = (larg, alt, giro) => `translate(${x - larg / 2}px, ${y - alt / 2}px) scale(${altura / alt}) perspective(${Math.max(1600, v.W * 2)}px) rotateY(${giro}deg)`;
+      if (t <= meio) frente.push({ offset: t, transform: pose(v.w, v.h, angulo), opacity: v.naTela ? 1 : Math.min(1, t / .1) });
+      if (t >= meio) verso.push({ offset: t, transform: pose(v.W, v.H, angulo - 180 * sentido), opacity: 1 });
+      fundo.push({ offset: t, opacity: .5 * vai });
+    }
+    // Fora do seu trecho, cada lado fica invisível
+    const f = frente.at(-1), b = verso[0];
+    frente.push({ ...f, opacity: 0 }, { ...f, offset: 1, opacity: 0 });
+    verso.unshift({ ...b, offset: 0, opacity: 0 }, { ...b, opacity: 0 });
+    return { frente, verso, fundo };
   };
-  const animarVirada = (v, ida, duracao) => new Promise((fim) => {
-    let inicio = null;
-    desenharVirada(v, ida ? 0 : 1);
-    const quadro = (agora) => {
-      inicio ??= agora;
-      const t = Math.min(1, (agora - inicio) / duracao);
-      desenharVirada(v, ida ? t : 1 - t);
-      if (t < 1) requestAnimationFrame(quadro); else fim();
-    };
-    requestAnimationFrame(quadro);
-  });
+  const animarVirada = async (v, ida) => {
+    const q = quadrosVirada(v);
+    const op = { duration: ida ? 1150 : 950, direction: ida ? "normal" : "reverse", fill: "both", easing: "linear" };
+    const anims = [v.frente.animate(q.frente, op), v.verso.animate(q.verso, op), v.fundo.animate(q.fundo, op)];
+    // Cantos arredondados durante todo o caminho; só somem quando as bordas encostam nas da tela.
+    anims.push(v.verso.animate([{ borderRadius: "24px" }, { borderRadius: "24px", offset: .9 }, { borderRadius: "0px" }], op));
+    // A sombra nasce junto com o movimento, sem aparecer de repente
+    const carta = $(".card", v.frente);
+    anims.push(carta.animate([{ boxShadow: v.sombra }, { boxShadow: "0 30px 60px -20px rgba(18, 23, 53, .45)", offset: .2 }, { boxShadow: "0 30px 60px -20px rgba(18, 23, 53, .45)" }], op));
+    await Promise.all(anims.map((a) => a.finished.catch(() => {})));
+  };
 
   // Se o endereço mudou durante a animação (ex.: botão voltar), acerta a tela ao terminar.
   const terminarAnimacao = () => {
@@ -339,9 +353,9 @@
     const card = $(`[data-abrir="${dias[i].id}"]`);
     if (animar && !calmo()) {
       preencherDia(i, false);
-      const v = criarVirada(card, retanguloCard(card));
+      const v = criarVirada(card);
       card.style.visibility = "hidden";
-      await animarVirada(v, true, 900);
+      await animarVirada(v, true);
       mostrarTelaDia();
       v.el.remove();
       card.style.visibility = "";
@@ -373,9 +387,8 @@
       card.style.transition = "none";
       card.style.setProperty("--s", "1");
       card.style.visibility = "hidden";
-      const v = criarVirada(card, card.getBoundingClientRect(), rolagem);
-      v.frente.style.visibility = "visible";
-      await animarVirada(v, false, 760);
+      const v = criarVirada(card, rolagem);
+      await animarVirada(v, false);
       card.style.visibility = "";
       card.style.transition = "";
       v.el.remove();

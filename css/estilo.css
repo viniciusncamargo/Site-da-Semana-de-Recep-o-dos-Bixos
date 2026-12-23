@@ -243,14 +243,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .card__ver svg { transition: transform .25s var(--mola); }
 .card:hover .card__ver svg { transform: translateX(4px); }
 
-/* Cartão girando e se expandindo: a frente é o card, o verso é a própria página do dia em miniatura.
-   Posição, tamanho, giro e cantos são calculados quadro a quadro em site.js (desenharVirada). */
-.virada { position: fixed; z-index: 45; top: 0; left: 0; pointer-events: none; transform-style: preserve-3d; will-change: transform; }
-.virada__face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.virada__frente .card { transform-origin: 0 0; opacity: 1; box-shadow: none; translate: none; transition: none; }
-.virada__verso { transform: rotateY(180deg); overflow: hidden; background: var(--fundo); }
-.virada__verso::after { content: ""; position: absolute; inset: 0; z-index: 3; border: 2px solid var(--tinta); border-radius: inherit; opacity: var(--borda, 1); }
-.virada__mini { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
+/* Virada do card: ele vai ao centro da tela girando, mostra no verso a página do dia e se aproxima até ocupar a tela.
+   Frente e verso são dois planos independentes; os quadros são calculados em site.js (quadrosVirada). */
+.virada { position: fixed; z-index: 45; inset: var(--h) 0 0; overflow: hidden; pointer-events: none; }
+.virada__fundo { position: absolute; inset: 0; background: var(--tinta); opacity: 0; }
+.virada__face { position: absolute; top: 0; left: 0; opacity: 0; will-change: transform, opacity; }
+.virada__frente .card { width: 100%; height: 100%; transform: none; opacity: 1; translate: none; transition: none; }
+.virada__verso { overflow: hidden; border-radius: 24px; background: var(--fundo); }
 
 /* ---------- Página do dia ---------- */
 .dia { position: fixed; z-index: 44; inset: var(--h) 0 0; background: var(--fundo); }

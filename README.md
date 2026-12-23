@@ -11,6 +11,7 @@ Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit 
 - **Imagem do hero:** campo `imagem` de cada slide (a imagem fica atrás do texto, com um véu azul).
 - **Links que ainda não existem:** deixe `""`. O botão aparece como "em breve".
 - **Programação definitiva:** troque `provisorio: true` por `false` para tirar o selo "Programação provisória".
+- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos três arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
 - **Rato da Poli:** substitua `img/rato-da-poli.svg` pela arte oficial (SVG de uma cor só; o site pinta a silhueta com a cor do slide).
 
 ## Estrutura

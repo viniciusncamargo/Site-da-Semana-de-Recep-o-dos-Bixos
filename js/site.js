@@ -37,7 +37,7 @@
 
   const cardHTML = (d) => {
     const max = 3, ev = d.eventos.slice(0, max), resto = d.eventos.length - max;
-    return `<button class="card${d.destaque ? " card--destaque" : ""}" type="button" data-abrir="${d.id}" aria-label="${esc(`${d.semana}, ${d.num} de ${d.mesLongo}: ${d.tema}. Ver o dia`)}">
+    return `<button class="card" type="button" data-abrir="${d.id}" aria-label="${esc(`${d.semana}, ${d.num} de ${d.mesLongo}: ${d.tema}. Ver o dia`)}">
       <span class="card__cab"><span class="card__semana">${esc(d.semana)}</span><span class="card__dia">Dia ${d.n}</span></span>
       <span class="card__num">${d.num}<small>${d.mes}</small></span>
       <h3 class="card__tema">${esc(d.tema)}</h3>
@@ -79,7 +79,13 @@
   // FAQ
   $("[data-faq]").innerHTML = D.faq.map((f) => `<details class="pergunta"><summary>${esc(f.p)}<i aria-hidden="true"></i></summary>
     <div class="resposta"><p>${esc(f.r)}</p>${f.link ? `<a href="${esc(f.link.href)}"${externo(f.link.href)}>${esc(f.link.rotulo)} →</a>` : ""}</div></details>`).join("");
-  $$(".pergunta").forEach((p) => p.addEventListener("toggle", () => p.classList.toggle("abrindo", p.open)));
+  $$(".pergunta").forEach((p) => {
+    p.addEventListener("toggle", () => p.classList.toggle("abrindo", p.open));
+    // Clicar em qualquer parte da resposta também fecha (menos em links ou ao selecionar texto).
+    $(".resposta", p).addEventListener("click", (e) => {
+      if (!e.target.closest("a") && getSelection().isCollapsed) p.open = false;
+    });
+  });
 
   // Conheça a Poli
   $("[data-conheca]").innerHTML = D.conheca.map((c) => `<li><h3>${esc(c.titulo)}</h3><p>${esc(c.texto)}</p>${c.link
@@ -223,10 +229,11 @@
       <nav class="dia__outros" aria-label="Outros dias">${dias.map((o) => `<a href="#${o.id}"${o.i === d.i ? ' aria-current="page"' : ""}><span>${o.semanaCurta}</span><b>${o.num}</b></a>`).join("")}</nav>
     </div>`;
 
-  const preencherDia = (i) => {
+  const preencherDia = (i, entrada = true) => {
     const d = dias[i];
     conteudoDia.innerHTML = paginaDia(d);
-    conteudoDia.classList.remove("entra"); void conteudoDia.offsetWidth; conteudoDia.classList.add("entra");
+    conteudoDia.classList.remove("entra");
+    if (entrada) { void conteudoDia.offsetWidth; conteudoDia.classList.add("entra"); }
     $("[data-dia-ir='-1']").disabled = i === 0;
     $("[data-dia-ir='1']").disabled = i === dias.length - 1;
     rolagemDia.scrollTop = 0;
@@ -234,104 +241,149 @@
     diaAberto = i;
   };
 
-  const espera = (anim) => anim.finished.catch(() => {});
-  const areaDia = () => ({ top: alturaTopo(), left: 0, width: innerWidth, height: innerHeight - alturaTopo() });
+  // Largura útil (sem a barra de rolagem), usada também pelo CSS em --lateral.
+  const raiz = document.documentElement;
+  const medirLargura = () => { if (!raiz.classList.contains("dia-aberto")) raiz.style.setProperty("--vw", raiz.clientWidth + "px"); };
+  medirLargura();
+  addEventListener("resize", medirLargura);
+
+  const mostrarTelaDia = () => {
+    raiz.style.setProperty("--barra", innerWidth - raiz.clientWidth + "px");
+    raiz.classList.add("dia-aberto");
+    telaDia.hidden = false;
+    rolagemDia.scrollTop = 0;
+  };
+  const esconderTelaDia = () => {
+    telaDia.hidden = true;
+    raiz.classList.remove("dia-aberto");
+    medirLargura();
+  };
+
   const visivel = (r) => r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > alturaTopo() && r.top < innerHeight;
   const retanguloCard = (card) => {
     const r = card.getBoundingClientRect();
     if (visivel(r)) return r;
     // Card fora da tela (veio do menu): o giro começa no centro da tela.
-    const w = Math.min(290, innerWidth * .78), h = 420;
-    return { top: alturaTopo() + (innerHeight - alturaTopo() - h) / 2, left: (innerWidth - w) / 2, width: w, height: h };
+    const w = card.offsetWidth, h = card.offsetHeight;
+    return { top: alturaTopo() + (innerHeight - alturaTopo() - h) / 2, left: (raiz.clientWidth - w) / 2, width: w, height: h };
   };
-  const criarVirada = (card, r) => {
-    const v = document.createElement("div");
-    v.className = "virada";
-    Object.assign(v.style, { top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px" });
-    v.innerHTML = `<div class="virada__giro"><div class="virada__face">${card.outerHTML}</div><div class="virada__face virada__verso"></div></div>`;
-    document.body.appendChild(v);
-    return v;
+
+  // Monta o objeto que gira: card na frente, página do dia em tamanho real (reduzida por escala) no verso.
+  const criarVirada = (card, r, rolagem = 0) => {
+    const el = document.createElement("div");
+    el.className = "virada";
+    el.inert = true;
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = `<div class="virada__face virada__frente">${card.outerHTML}</div>
+      <div class="virada__face virada__verso"><div class="virada__mini">${rolagemDia.innerHTML}</div></div>`;
+    $$("[id]", el).forEach((n) => n.removeAttribute("id"));
+    const frente = $(".card", el), mini = $(".virada__mini", el);
+    frente.style.cssText = `width:${card.offsetWidth}px;height:${card.offsetHeight}px;transform:scale(${r.width / card.offsetWidth})`;
+    const W = raiz.clientWidth;
+    mini.style.width = W + "px";
+    document.body.appendChild(el);
+    return {
+      el, frente, mini, verso: $(".virada__verso", el), conteudo: $(".dia__conteudo", el), rolagem,
+      de: r, ate: { top: alturaTopo(), left: 0, width: W, height: innerHeight - alturaTopo() },
+    };
   };
-  const px = (r) => ({ top: r.top + "px", left: r.left + "px", width: r.width + "px", height: r.height + "px" });
+
+  const RAIO = 14;
+  const suave = (t) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+  const trecho = (t, a, b) => suave(Math.min(1, Math.max(0, (t - a) / (b - a))));
+  // t = 0: card no lugar. t = 1: página do dia ocupando a tela.
+  const desenharVirada = (v, t) => {
+    const giro = trecho(t, 0, .68), cresce = trecho(t, .34, 1);
+    const entre = (k) => v.de[k] + (v.ate[k] - v.de[k]) * cresce;
+    const w = entre("width"), h = entre("height");
+    // Os cantos só ficam retos quando as bordas já encostam nas da tela.
+    const raio = RAIO * Math.min(1, (1 - cresce) / .03);
+    v.el.style.width = w + "px";
+    v.el.style.height = h + "px";
+    v.el.style.transform = `translate(${entre("left")}px, ${entre("top")}px) perspective(1600px) rotateY(${180 * giro}deg)`;
+    v.verso.style.borderRadius = raio + "px";
+    v.verso.style.boxShadow = `0 24px 60px -12px rgba(18, 23, 53, ${(.4 * Math.sin(Math.PI * t)).toFixed(3)})`;
+    v.verso.style.setProperty("--borda", (1 - cresce).toFixed(3));
+    v.mini.style.transform = `scale(${w / v.ate.width})`;
+    v.conteudo.style.transform = v.rolagem ? `translateY(${-v.rolagem * cresce}px)` : "";
+  };
+  const animarVirada = (v, ida, duracao) => new Promise((fim) => {
+    let inicio = null;
+    desenharVirada(v, ida ? 0 : 1);
+    const quadro = (agora) => {
+      inicio ??= agora;
+      const t = Math.min(1, (agora - inicio) / duracao);
+      desenharVirada(v, ida ? t : 1 - t);
+      if (t < 1) requestAnimationFrame(quadro); else fim();
+    };
+    requestAnimationFrame(quadro);
+  });
+
+  // Se o endereço mudou durante a animação (ex.: botão voltar), acerta a tela ao terminar.
+  const terminarAnimacao = () => {
+    animando = false;
+    if (indiceDoHash() !== diaAberto) rota(true);
+  };
 
   async function abrirDia(i, animar = true) {
-    if (i < 0 || i >= dias.length) return;
-    $("#topo").classList.remove("mega-aberto");
+    if (i < 0 || i >= dias.length || animando) return;
     fecharMega(); fecharGaveta();
     if (diaAberto >= 0) {
       // Já está aberto: troca o conteúdo
+      if (i === diaAberto) return;
       preencherDia(i);
       $("#dia-titulo").focus({ preventScroll: true });
       return;
     }
-    if (animando) return;
     animando = true;
     const card = $(`[data-abrir="${dias[i].id}"]`);
-    if (animar && !calmo() && card) {
-      const r = retanguloCard(card);
-      const v = criarVirada(card, r);
-      const giro = $(".virada__giro", v), verso = $(".virada__verso", v);
+    if (animar && !calmo()) {
+      preencherDia(i, false);
+      const v = criarVirada(card, retanguloCard(card));
       card.style.visibility = "hidden";
-      await espera(giro.animate([
-        { transform: "rotateY(0) scale(1)" },
-        { transform: "rotateY(90deg) scale(1.06)", offset: .5 },
-        { transform: "rotateY(180deg) scale(1)" },
-      ], { duration: 520, easing: "cubic-bezier(.45,0,.25,1)", fill: "forwards" }));
-      verso.animate([{ borderRadius: "14px" }, { borderRadius: "0px" }], { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
-      await espera(v.animate([px(r), px(areaDia())], { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
-      preencherDia(i);
-      telaDia.hidden = false;
-      rolagemDia.scrollTop = 0;
-      v.remove();
+      await animarVirada(v, true, 900);
+      mostrarTelaDia();
+      v.el.remove();
       card.style.visibility = "";
     } else {
       preencherDia(i);
-      telaDia.hidden = false;
-      rolagemDia.scrollTop = 0;
+      mostrarTelaDia();
       if (!calmo()) telaDia.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
     }
     $("#dia-titulo").focus({ preventScroll: true });
-    animando = false;
+    terminarAnimacao();
   }
 
   async function fecharDia(animar = true) {
     if (diaAberto < 0 || animando) return;
     animando = true;
-    const i = diaAberto;
-    const card = $(`[data-abrir="${dias[i].id}"]`);
-    // Leva o calendário e o card para a tela antes de medir
-    const sec = $("#calendario");
+    const card = $(`[data-abrir="${dias[diaAberto].id}"]`);
+    const rolagem = rolagemDia.scrollTop;
+    esconderTelaDia();
     if (animar && !calmo()) {
+      // Leva o calendário e o card para a tela antes de medir
+      const sec = $("#calendario");
       const topoSec = sec.getBoundingClientRect().top + scrollY - alturaTopo();
       const fora = scrollY > topoSec + sec.offsetHeight - 200 || scrollY < topoSec - innerHeight + 300;
       if (fora) scrollTo({ top: topoSec, behavior: "instant" });
       const li = card.parentElement;
       const alvoX = li.offsetLeft - parseFloat(getComputedStyle(trilho).scrollPaddingLeft || 0);
       if (li.offsetLeft < trilho.scrollLeft || li.offsetLeft + li.offsetWidth > trilho.scrollLeft + trilho.clientWidth) trilho.scrollTo({ left: alvoX, behavior: "instant" });
+      // Mede o card já no tamanho final, sem esperar a transição de aumento
+      card.style.transition = "none";
       card.style.setProperty("--s", "1");
-      const r = card.getBoundingClientRect();
-      const v = criarVirada(card, areaDia());
-      const giro = $(".virada__giro", v), verso = $(".virada__verso", v);
-      giro.style.transform = "rotateY(180deg)";
-      verso.style.borderRadius = "0px";
       card.style.visibility = "hidden";
-      telaDia.hidden = true;
-      verso.animate([{ borderRadius: "0px" }, { borderRadius: "14px" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
-      await espera(v.animate([px(areaDia()), px(r)], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
-      await espera(giro.animate([
-        { transform: "rotateY(180deg)" },
-        { transform: "rotateY(90deg) scale(1.04)", offset: .5 },
-        { transform: "rotateY(0) scale(1)" },
-      ], { duration: 460, easing: "cubic-bezier(.45,0,.25,1)", fill: "forwards" }));
-      v.remove();
+      const v = criarVirada(card, card.getBoundingClientRect(), rolagem);
+      v.frente.style.visibility = "visible";
+      await animarVirada(v, false, 760);
       card.style.visibility = "";
-    } else {
-      telaDia.hidden = true;
+      card.style.transition = "";
+      v.el.remove();
     }
     document.title = `Semana de Recepção Poli ${D.ano}`;
     diaAberto = -1;
-    animando = false;
-    card?.focus({ preventScroll: true });
+    card.focus({ preventScroll: true });
+    terminarAnimacao();
   }
 
   // Rotas: #dia-N abre o dia; qualquer outro endereço fecha.
@@ -341,6 +393,7 @@
     const i = indiceDoHash();
     if (i >= 0 && i < dias.length) return abrirDia(i, animar);
     if (diaAberto >= 0) {
+      abertoPorClique = false;
       const destino = location.hash && location.hash !== "#calendario" ? document.getElementById(location.hash.slice(1)) : null;
       await fecharDia(!destino);
       if (destino) destino.scrollIntoView({ behavior: calmo() ? "auto" : "smooth" });

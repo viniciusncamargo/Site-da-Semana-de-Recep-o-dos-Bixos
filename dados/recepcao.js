@@ -5,7 +5,6 @@
   - Fotos: coloque o arquivo em img/ e escreva o caminho, ex.: "img/dia-1-2026-a.jpg".
     Enquanto o campo "fotos" de um dia estiver vazio, o site mostra espaços reservados.
   - Links que ainda não existem ficam como "" e o botão aparece como "em breve".
-  - destaque: true pinta o cartão do dia de amarelo.
   - provisorio: true mostra o aviso "Programação provisória" no calendário.
 */
 window.RECEPCAO = {
@@ -77,7 +76,7 @@ window.RECEPCAO = {
       ]
     },
     {
-      data: "2027-02-26", tema: "Extensões", destaque: true,
+      data: "2027-02-26", tema: "Extensões",
       resumo: "Feira de Extensão: os grupos que constroem carros, foguetes e robôs.",
       intro: "Sexta é o dia das extensões. Mais de cinquenta grupos mostram o que fazem: competições, projetos sociais, pesquisa e tecnologia, e como entrar no processo seletivo.",
       fotos: [],

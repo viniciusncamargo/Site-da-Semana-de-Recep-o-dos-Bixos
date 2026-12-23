@@ -20,7 +20,7 @@
 
   --largura: 1200px;
   --gutter: clamp(16px, 4vw, 28px);
-  --lateral: max(var(--gutter), (100vw - var(--largura)) / 2);
+  --lateral: max(var(--gutter), (var(--vw, 100vw) - var(--largura)) / 2); /* --vw: largura sem a barra de rolagem (site.js) */
   --h: 68px;
   --raio: 14px;
   --bloco: clamp(64px, 9vw, 112px);
@@ -229,35 +229,36 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .card:hover { translate: 0 -6px; box-shadow: 0 8px 0 var(--tinta); }
 .card:active { translate: 0 -2px; box-shadow: 0 3px 0 var(--tinta); }
-.card--destaque { background: var(--sol); }
 .card__cab { display: flex; justify-content: space-between; align-items: flex-start; }
 .card__semana { font-weight: 800; color: var(--tinta-suave); }
-.card--destaque .card__semana { color: var(--tinta); }
 .card__dia { font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--painel); }
-.card--destaque .card__dia { background: rgba(255,255,255,.55); }
 .card__num { font-family: var(--fonte-titulo); font-weight: 800; font-size: 5.2rem; line-height: .9; letter-spacing: -.04em; margin-top: 8px; color: var(--azul); }
-.card--destaque .card__num { color: var(--tinta); }
 .card__num small { font-size: 1.1rem; letter-spacing: 0; margin-left: 6px; color: var(--tinta-suave); font-weight: 700; }
-.card--destaque .card__num small { color: var(--tinta); }
 .card__tema { margin-top: 12px; font-size: 1.45rem; }
 .card__eventos { margin-top: 16px; display: grid; gap: 8px; font-size: .95rem; }
 .card__eventos li { display: grid; grid-template-columns: 50px 1fr; gap: 8px; line-height: 1.35; }
 .card__eventos b { font-variant-numeric: tabular-nums; color: var(--azul); }
-.card--destaque .card__eventos b { color: var(--tinta); }
 .card__mais { color: var(--tinta-suave); font-size: .9rem; font-weight: 700; }
 .card__ver { margin-top: auto; display: flex; align-items: center; gap: 8px; font-weight: 800; }
 .card__ver svg { transition: transform .25s var(--mola); }
 .card:hover .card__ver svg { transform: translateX(4px); }
 
-/* Cartão girando e se expandindo */
-.virada { position: fixed; z-index: 45; perspective: 1600px; pointer-events: none; }
-.virada__giro { position: absolute; inset: 0; transform-style: preserve-3d; }
-.virada__face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: var(--raio); overflow: hidden; }
-.virada__face .card { width: 100%; height: 100%; transform: none; opacity: 1; box-shadow: none; translate: none; }
-.virada__verso { transform: rotateY(180deg); background: var(--azul); border: 2px solid var(--tinta); }
+/* Cartão girando e se expandindo: a frente é o card, o verso é a própria página do dia em miniatura.
+   Posição, tamanho, giro e cantos são calculados quadro a quadro em site.js (desenharVirada). */
+.virada { position: fixed; z-index: 45; top: 0; left: 0; pointer-events: none; transform-style: preserve-3d; will-change: transform; }
+.virada__face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.virada__frente .card { transform-origin: 0 0; opacity: 1; box-shadow: none; translate: none; transition: none; }
+.virada__verso { transform: rotateY(180deg); overflow: hidden; background: var(--fundo); }
+.virada__verso::after { content: ""; position: absolute; inset: 0; z-index: 3; border: 2px solid var(--tinta); border-radius: inherit; opacity: var(--borda, 1); }
+.virada__mini { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
 
 /* ---------- Página do dia ---------- */
 .dia { position: fixed; z-index: 44; inset: var(--h) 0 0; background: var(--fundo); }
+#dia-titulo:focus { outline: none; }
+/* Com o dia aberto, só a página do dia rola (sem duas barras de rolagem lado a lado). */
+.dia-aberto { overflow: hidden; }
+.dia-aberto body { padding-right: var(--barra, 0px); }
+.dia-aberto .topo { margin-right: calc(-1 * var(--barra, 0px)); padding-right: var(--barra, 0px); }
 .dia__rolagem { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 .dia__barra {
   position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center;
@@ -356,7 +357,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .pergunta summary i::after { rotate: 90deg; transition: rotate .3s var(--mola); }
 .pergunta[open] summary i { background: var(--sol); }
 .pergunta[open] summary i::after { rotate: 0deg; }
-.pergunta .resposta { padding: 0 20px 20px; color: var(--tinta-suave); max-width: 64ch; }
+.pergunta .resposta { cursor: pointer; padding: 0 20px 20px; color: var(--tinta-suave); }
+.pergunta .resposta p { max-width: 64ch; }
 .pergunta .resposta a { display: inline-block; margin-top: 10px; font-weight: 800; color: var(--azul); }
 .pergunta.abrindo .resposta { animation: sobe .4s var(--mola); }
 

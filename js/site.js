@@ -97,7 +97,7 @@
 
   /* ---------- Hero rotativo ---------- */
   const hero = $(".hero");
-  const TEMPO = 5000;
+  const TEMPO = 7000;
   hero.style.setProperty("--tempo", TEMPO + "ms");
   // Cada palavra do título entra um pouco depois da anterior.
   const palavras = (t) => t.split(" ").map((p, k) => `<span class="palavra" style="--k:${k}">${esc(p)}</span>`).join(" ");

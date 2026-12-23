@@ -185,7 +185,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .hero__pontos button { width: 54px; height: 32px; display: grid; align-items: center; }
 .hero__pontos button i { display: block; height: 5px; border-radius: 4px; background: rgba(18,23,53,.24); overflow: hidden; position: relative; }
 .hero__pontos button i::after { content: ""; position: absolute; inset: 0; background: currentColor; transform: scaleX(0); transform-origin: left; }
-.hero__pontos button[aria-selected="true"] i::after { animation: progresso var(--tempo, 5s) linear forwards; }
+.hero__pontos button[aria-selected="true"] i::after { animation: progresso var(--tempo, 7s) linear forwards; }
 .hero.pausado .hero__pontos button[aria-selected="true"] i::after { animation-play-state: paused; }
 @keyframes progresso { to { transform: scaleX(1); } }
 

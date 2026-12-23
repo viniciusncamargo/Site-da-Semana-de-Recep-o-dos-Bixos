@@ -279,12 +279,18 @@
     const frente = $(".virada__frente", el), verso = $(".virada__verso", el);
     const w = card.offsetWidth, h = card.offsetHeight;
     Object.assign(frente.style, { width: w + "px", height: h + "px" });
-    Object.assign(verso.style, { width: W + "px", height: H + "px" });
+    // Tamanho do card no centro da tela, com o mesmo formato
+    const centro = Math.min(1.1, (H - 32) / h, (W - 32) / w);
     $(".card", frente).style.visibility = "visible";
-    if (rolagem) $(".dia__conteudo", verso).style.transform = `translateY(${-rolagem}px)`;
+    verso.style.width = W + "px";
     document.body.appendChild(el);
+    // Reduzida, a página mostra só a coluna de conteúdo, sem as margens laterais das telas largas
+    const coluna = Math.min(W, $(".dia__corpo", verso).offsetWidth);
+    // Altura suficiente para preencher o card quando está reduzida
+    const altura = Math.max(H, h * coluna / w);
+    verso.style.height = altura + "px";
     return {
-      el, frente, verso, fundo: $(".virada__fundo", el), W, H, w, h, naTela, sombra: getComputedStyle(card).boxShadow,
+      el, frente, verso, fundo: $(".virada__fundo", el), W, H, w, h, centro, coluna, altura, rolagem, naTela, sombra: getComputedStyle(card).boxShadow,
       // Centro e escala do card no lugar dele; vindo do menu, com o card fora da tela, começa no centro.
       x: naTela ? r.left + r.width / 2 : W / 2,
       y: naTela ? r.top + r.height / 2 - alturaTopo() : H / 2,
@@ -292,44 +298,56 @@
     };
   };
 
-  /* Uma única trajetória para os dois lados:
-     1) o card sai do lugar, vai ao centro e gira; 2) com a página à mostra, ela se aproxima até encher a tela.
-     Os lados trocam a 90 graus, quando o objeto está de perfil e não se vê a diferença de proporção. */
-  const VIRA = .62, APROXIMA = .5; // fim do giro e começo da aproximação (0 a 1)
+  /* 1) O card sai do lugar, vai ao centro e gira, sempre no formato original (frente e verso têm o mesmo tamanho).
+     2) Parado no centro, o verso expande desse formato até o da tela, e a página cresce junto com a largura. */
+  const VIRA = .54; // fim do giro e começo da expansão (0 a 1)
+  const RAIO = 14;  // cantos do card
+  const limita = (t) => Math.min(1, Math.max(0, t));
   const suave = (t) => t * t * t * (t * (6 * t - 15) + 10);
-  const trecho = (t, a, b) => suave(Math.min(1, Math.max(0, (t - a) / (b - a))));
+  const suaveLeve = (t) => t * t * (3 - 2 * t);
   const quadrosVirada = (v) => {
-    const alturaCard = v.h * v.escala;
-    const alturaCentro = Math.max(alturaCard * 1.06, v.H * .6);
     const sentido = v.x <= v.W / 2 ? 1 : -1; // gira na direção em que se move
-    const N = 60, meio = VIRA / 2;
-    const tempos = [...new Set([...Array.from({ length: N + 1 }, (_, k) => k / N), meio])].sort((p, q) => p - q);
-    const frente = [], verso = [], fundo = [];
+    const N = 72, meio = VIRA / 2;
+    const tempos = [...new Set([...Array.from({ length: N + 1 }, (_, k) => k / N), meio, VIRA])].sort((p, q) => p - q);
+    const frente = [], verso = [], fundo = [], conteudo = [];
     for (const t of tempos) {
-      const vai = trecho(t, 0, VIRA), perto = trecho(t, APROXIMA, 1);
+      const vai = suave(limita(t / VIRA)), abre = suaveLeve(limita((t - VIRA) / (1 - VIRA)));
       const x = v.x + (v.W / 2 - v.x) * vai, y = v.y + (v.H / 2 - v.y) * vai;
-      const altura = alturaCard + (alturaCentro - alturaCard) * vai + (v.H - alturaCentro) * perto;
+      const escala = v.escala + (v.centro - v.escala) * vai;
+      const larg = v.w * escala + (v.W - v.w * escala) * abre, alt = v.h * escala + (v.H - v.h * escala) * abre;
       const angulo = 180 * vai * sentido;
-      const pose = (larg, alt, giro) => `translate(${x - larg / 2}px, ${y - alt / 2}px) scale(${altura / alt}) perspective(${Math.max(1600, v.W * 2)}px) rotateY(${giro}deg)`;
-      if (t <= meio) frente.push({ offset: t, transform: pose(v.w, v.h, angulo), opacity: v.naTela ? 1 : Math.min(1, t / .1) });
-      if (t >= meio) verso.push({ offset: t, transform: pose(v.W, v.H, angulo - 180 * sentido), opacity: 1 });
+      // Gira em torno do próprio centro; k é a escala do lado (largura e altura dele em tamanho natural)
+      const pose = (giro, k, l, a) => `translate(${x}px, ${y}px) perspective(1600px) rotateY(${giro}deg) scale(${k}) translate(${-l / 2}px, ${-a / 2}px)`;
+      if (t <= meio) frente.push({ offset: t, transform: pose(angulo, escala, v.w, v.h), opacity: v.naTela ? 1 : limita(t / .1) });
+      if (t >= meio) {
+        const reduzida = v.w * escala / v.coluna, k = reduzida + (1 - reduzida) * abre;
+        const visivelLarg = larg / k, visivelAlt = alt / k;
+        // Os cantos só ficam retos quando as bordas já encostam nas da tela
+        const raio = RAIO * v.centro * limita((1 - abre) / .04) / k;
+        verso.push({
+          offset: t, opacity: 1,
+          transform: pose(angulo - 180 * sentido, k, v.W, visivelAlt),
+          clipPath: `inset(0px ${Math.max(0, (v.W - visivelLarg) / 2)}px ${Math.max(0, v.altura - visivelAlt)}px round ${raio}px)`,
+        });
+      }
       fundo.push({ offset: t, opacity: .5 * vai });
+      conteudo.push({ offset: t, transform: `translateY(${-v.rolagem * abre}px)` });
     }
     // Fora do seu trecho, cada lado fica invisível
     const f = frente.at(-1), b = verso[0];
     frente.push({ ...f, opacity: 0 }, { ...f, offset: 1, opacity: 0 });
     verso.unshift({ ...b, offset: 0, opacity: 0 }, { ...b, opacity: 0 });
-    return { frente, verso, fundo };
+    return { frente, verso, fundo, conteudo };
   };
   const animarVirada = async (v, ida) => {
     const q = quadrosVirada(v);
-    const op = { duration: ida ? 1150 : 950, direction: ida ? "normal" : "reverse", fill: "both", easing: "linear" };
+    const op = { duration: ida ? 1250 : 1050, direction: ida ? "normal" : "reverse", fill: "both", easing: "linear" };
     const anims = [v.frente.animate(q.frente, op), v.verso.animate(q.verso, op), v.fundo.animate(q.fundo, op)];
-    // Cantos arredondados durante todo o caminho; só somem quando as bordas encostam nas da tela.
-    anims.push(v.verso.animate([{ borderRadius: "24px" }, { borderRadius: "24px", offset: .9 }, { borderRadius: "0px" }], op));
+    // Se a página estava rolada ao fechar, ela volta ao topo enquanto encolhe
+    if (v.rolagem) anims.push($(".dia__conteudo", v.verso).animate(q.conteudo, op));
     // A sombra nasce junto com o movimento, sem aparecer de repente
-    const carta = $(".card", v.frente);
-    anims.push(carta.animate([{ boxShadow: v.sombra }, { boxShadow: "0 30px 60px -20px rgba(18, 23, 53, .45)", offset: .2 }, { boxShadow: "0 30px 60px -20px rgba(18, 23, 53, .45)" }], op));
+    const sombra = "0 30px 60px -20px rgba(18, 23, 53, .45)";
+    anims.push($(".card", v.frente).animate([{ boxShadow: v.sombra }, { boxShadow: sombra, offset: .2 }, { boxShadow: sombra }], op));
     await Promise.all(anims.map((a) => a.finished.catch(() => {})));
   };
 

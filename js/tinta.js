@@ -359,7 +359,7 @@ window.criarTinta = (hero, opcoes) => {
         const claras = [[X(.955), Y(.13), u * .082, 0, 200, 14], [X(.7), Y(.15), u * .042, 1, 330, 13], [Math.max(X(.68), direita + u * .11), Y(.87), u * .052, 2, 450, 12]];
         estouro(sorte, mancha.x, mancha.y, r, 3, 60, 19, (x, y) => claras.every(([a, b, raio]) => Math.hypot(x - a, y - b) > raio * 2));
         claras.forEach((m) => estouro(sorte, ...m));
-        pingos(sorte, 18, X(.80), Y(.52), u * .32, 3, 13, [0, 1, 2, 3], 420, (x, y) => x > X(.62) || (x > direita + 18 && y > Y(.6)));
+        pingos(sorte, 18, X(.80), Y(.52), u * .32, 3, 13, [0, 1, 2, 3], 420, (x, y) => x > Math.max(X(.62), direita + 18) || (x > direita + 18 && y > Y(.6)));
       }
     } else if (pe) {
       estouro(sorte, X(.80), alto * .58, Math.min(u * .165, alto * .18), 1, 60, 14);

@@ -236,17 +236,27 @@
 
   const fotosHTML = (d) => {
     const fotos = (d.fotos || []).map((f) => (typeof f === "string" ? { src: f, legenda: "" } : f));
-    if (fotos.length) return fotos.slice(0, 5).map((f) => `<figure style="margin:0"><img src="${esc(f.src)}" alt="${esc(f.legenda || `Foto de ${d.tema} em anos anteriores`)}" loading="lazy"></figure>`).join("");
-    return Array.from({ length: 5 }, (_, k) => `<div class="foto-vazia">${k === 0 ? "Fotos da recepção de anos anteriores em breve" : ""}</div>`).join("");
+    if (!fotos.length) return "";
+    return `<section class="dia__fotos" aria-labelledby="fotos-titulo"><h2 id="fotos-titulo">Em anos anteriores</h2>
+      <div class="galeria">${fotos.slice(0, 5).map((f) => `<figure><img src="${esc(f.src)}" alt="${esc(f.legenda || `Foto de ${d.tema} em anos anteriores`)}" loading="lazy"></figure>`).join("")}</div></section>`;
+  };
+  // Paisagem do topo (js/cenas.js): ao lado do texto nas telas largas e embaixo dele nas estreitas, como no CSS.
+  let larguraCapa = 0;
+  const larguraDia = () => (telaDia.hidden ? raiz : rolagemDia).clientWidth;
+  const capaDia = (d) => {
+    const l = larguraCapa = larguraDia(), aoLado = l > 900, alt = aoLado ? 466 : 400;
+    const k = aoLado ? Math.min(2, Math.max(1.45, l / 660)) : Math.min(1.7, l / 290);   // tamanho do desenho
+    const coluna = Math.min(l, 1256);
+    return { k, html: window.criarCapa(d.cena, d.i, { larg: l / k, alt: alt / k, cx: (l / 2 + (aoLado ? coluna * .265 : 0)) / k, livre: aoLado ? (l / 2 - coluna * .07) / k : 0 }) };
   };
   const paginaDia = (d) => `
-    <header class="dia__cab">
+    <header class="dia__cab${window.ceuDaCena(d.cena).noite ? " noite" : ""}">
+      <div class="dia__capa"></div>
       <span class="dia__num" aria-hidden="true">${d.num}</span>
       <div><p class="data">${esc(d.semana)}, ${d.num} de ${d.mesLongo} · Dia ${d.n} de ${dias.length}</p><h1 id="dia-titulo" tabindex="-1">${esc(d.tema)}</h1></div>
       <p class="intro">${esc(d.intro)}</p>
     </header>
     <div class="dia__corpo">
-      <div class="galeria">${fotosHTML(d)}</div>
       <div class="dia__secoes">
         <section aria-labelledby="prog-titulo">
           <h2 id="prog-titulo">Programação</h2>
@@ -263,20 +273,34 @@
           ${D.provisorio ? '<span class="selo">Programação provisória</span>' : ""}
         </aside>
       </div>
+      ${fotosHTML(d)}
       <nav class="dia__outros" aria-label="Outros dias">${dias.map((o) => `<a href="#${o.id}"${o.i === d.i ? ' aria-current="page"' : ""}><span>${o.semanaCurta}</span><b>${o.num}</b></a>`).join("")}</nav>
     </div>`;
 
+  // Cores do dia, na página e na cópia dela que aparece na virada
+  const pintarBarra = (d) => $(".dia__barra", telaDia).classList.toggle("noite", window.ceuDaCena(d.cena).noite);
+  const pintarDia = (el, d) => { el.style.setProperty("--cor", d.cor); el.style.setProperty("--ceu", window.ceuDaCena(d.cena).cor); };
+  const montarCapa = () => {
+    const { k, html } = capaDia(dias[diaAberto]), cab = $(".dia__cab", conteudoDia);
+    cab.style.setProperty("--k", k.toFixed(3));
+    $(".dia__capa", cab).innerHTML = html;
+  };
+  // Com a página aberta, a paisagem ganha vida: o sol sobe, a bola entra no gol, as nuvens andam.
+  const animarCapa = () => { const c = $(".capa", conteudoDia); c.getBoundingClientRect(); c.classList.add("capa--viva"); };
+  const pararCapa = () => $$(".nuvem, .cena__decola, .cena__balanca", conteudoDia).forEach((n) => { n.style.translate = getComputedStyle(n).translate; n.style.animation = "none"; });
+
   const preencherDia = (i, entrada = true) => {
     const d = dias[i];
-    telaDia.style.setProperty("--cor", d.cor);
+    diaAberto = i;
+    pintarDia(telaDia, d); pintarBarra(d);
     conteudoDia.innerHTML = paginaDia(d);
+    montarCapa();
     conteudoDia.classList.remove("entra");
     if (entrada) { void conteudoDia.offsetWidth; conteudoDia.classList.add("entra"); }
     $("[data-dia-ir='-1']").disabled = i === 0;
     $("[data-dia-ir='1']").disabled = i === dias.length - 1;
     rolagemDia.scrollTop = 0;
     document.title = `${d.tema} · Semana de Recepção Poli ${D.ano}`;
-    diaAberto = i;
   };
 
   // Largura útil (sem a barra de rolagem), usada também pelo CSS em --lateral.
@@ -284,12 +308,14 @@
   const medirLargura = () => { if (!raiz.classList.contains("dia-aberto")) raiz.style.setProperty("--vw", raiz.clientWidth + "px"); };
   medirLargura();
   addEventListener("resize", medirLargura);
+  addEventListener("resize", () => { if (!telaDia.hidden && larguraDia() !== larguraCapa) { montarCapa(); animarCapa(); } });
 
   const mostrarTelaDia = () => {
     raiz.style.setProperty("--barra", innerWidth - raiz.clientWidth + "px");
     raiz.classList.add("dia-aberto");
     telaDia.hidden = false;
     rolagemDia.scrollTop = 0;
+    animarCapa();
   };
   const esconderTelaDia = () => {
     telaDia.hidden = true;
@@ -317,18 +343,21 @@
     // Tamanho do card no centro da tela, com o mesmo formato
     const centro = Math.min(1.1, (H - 32) / h, (W - 32) / w);
     $(".card", frente).style.visibility = "visible";
+    $(".dia__conteudo", verso).classList.remove("entra");   // a cópia já aparece pronta
     verso.style.width = W + "px";
-    verso.style.setProperty("--cor", dias[diaAberto].cor);
+    pintarDia(verso, dias[diaAberto]);
     document.body.appendChild(el);
     // Reduzida, a página mostra só a coluna de conteúdo, sem as margens laterais das telas largas
     const coluna = Math.min(W, $(".dia__corpo", verso).offsetWidth);
     // Altura suficiente para preencher o card quando está reduzida
     const altura = Math.max(H, h * coluna / w);
     verso.style.height = altura + "px";
+    const x = naTela ? r.left + r.width / 2 : W / 2;
     return {
       el, frente, verso, fundo: $(".virada__fundo", el), W, H, w, h, centro, coluna, altura, rolagem, naTela, sombra: getComputedStyle(card).boxShadow,
+      sentido: x <= W / 2 ? 1 : -1,   // gira na direção em que se move
       // Centro e escala do card no lugar dele; vindo do menu, com o card fora da tela, começa no centro.
-      x: naTela ? r.left + r.width / 2 : W / 2,
+      x,
       y: naTela ? r.top + r.height / 2 - alturaTopo() : H / 2,
       escala: naTela ? r.width / w : .9,
     };
@@ -341,16 +370,18 @@
   const limita = (t) => Math.min(1, Math.max(0, t));
   const suave = (t) => t * t * t * (t * (6 * t - 15) + 10);
   const suaveLeve = (t) => t * t * (3 - 2 * t);
+  const poseVirada = (v, t) => {
+    const vai = suave(limita(t / VIRA)), abre = suaveLeve(limita((t - VIRA) / (1 - VIRA)));
+    const escala = v.escala + (v.centro - v.escala) * vai, w = v.w * escala, h = v.h * escala;
+    return { vai, abre, escala, x: v.x + (v.W / 2 - v.x) * vai, y: v.y + (v.H / 2 - v.y) * vai, larg: w + (v.W - w) * abre, alt: h + (v.H - h) * abre };
+  };
   const quadrosVirada = (v) => {
-    const sentido = v.x <= v.W / 2 ? 1 : -1; // gira na direção em que se move
+    const sentido = v.sentido;
     const N = 72, meio = VIRA / 2;
     const tempos = [...new Set([...Array.from({ length: N + 1 }, (_, k) => k / N), meio, VIRA])].sort((p, q) => p - q);
     const frente = [], verso = [], fundo = [], conteudo = [];
     for (const t of tempos) {
-      const vai = suave(limita(t / VIRA)), abre = suaveLeve(limita((t - VIRA) / (1 - VIRA)));
-      const x = v.x + (v.W / 2 - v.x) * vai, y = v.y + (v.H / 2 - v.y) * vai;
-      const escala = v.escala + (v.centro - v.escala) * vai;
-      const larg = v.w * escala + (v.W - v.w * escala) * abre, alt = v.h * escala + (v.H - v.h * escala) * abre;
+      const { vai, abre, escala, x, y, larg, alt } = poseVirada(v, t);
       const angulo = 180 * vai * sentido;
       // Gira em torno do próprio centro; k é a escala do lado (largura e altura dele em tamanho natural)
       const pose = (giro, k, l, a) => `translate(${x}px, ${y}px) perspective(1600px) rotateY(${giro}deg) scale(${k}) translate(${-l / 2}px, ${-a / 2}px)`;
@@ -384,6 +415,15 @@
     // A sombra nasce junto com o movimento, sem aparecer de repente
     const sombra = "0 30px 60px -20px rgba(0, 0, 44, .45)";
     anims.push($(".card", v.frente).animate([{ boxShadow: v.sombra }, { boxShadow: sombra, offset: .2 }, { boxShadow: sombra }], op));
+    // A pincelada acompanha o relógio da virada (js/pincelada.js)
+    const tinta = window.criarPincelada({ atras: v.fundo, W: v.W, H: v.H, cor: dias[diaAberto].cor, pose: (t) => poseVirada(v, t), lado: v.sentido, escala: v.w * v.centro / 310 });
+    const pintar = () => {
+      if (!v.el.isConnected) { tinta.soltar(); return; }
+      const t = Math.min(1, anims[0].currentTime / op.duration);
+      tinta.desenhar(ida ? t : 1 - t);
+      requestAnimationFrame(pintar);
+    };
+    if (tinta) pintar();
     await Promise.all(anims.map((a) => a.finished.catch(() => {})));
   };
 
@@ -401,7 +441,8 @@
       if (i === diaAberto) return;
       rolagemDia.scrollTop = 0;
       const altura = Math.round($(".dia__cab", conteudoDia).getBoundingClientRect().bottom - telaDia.getBoundingClientRect().top);
-      cartoes.cobrirTopo(ondaDia, altura, dias[i].cor, () => { preencherDia(i); $("#dia-titulo").focus({ preventScroll: true }); });
+      cartoes.cobrirTopo(ondaDia, altura, window.ceuDaCena(dias[i].cena).cor, () => { preencherDia(i); animarCapa(); $("#dia-titulo").focus({ preventScroll: true }); });
+      if (!calmo()) setTimeout(() => pintarBarra(dias[i]), 340);   // os botões trocam de cor quando a tinta passa por trás deles
       diaAberto = i;
       return;
     }
@@ -434,6 +475,7 @@
     cartoes.prender(diaAberto, true);
     const card = $(`[data-abrir="${dias[diaAberto].id}"]`);
     const rolagem = rolagemDia.scrollTop;
+    pararCapa();
     esconderTelaDia();
     if (animar && !calmo()) {
       // Leva o calendário e o card para a tela antes de medir

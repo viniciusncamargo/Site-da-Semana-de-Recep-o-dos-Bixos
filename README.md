@@ -9,10 +9,11 @@ Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit 
 - **Fotos dos dias:** coloque as imagens em `img/` e liste-as no campo `fotos` do dia, ex.: `fotos: ["img/dia-1-2026-a.jpg", "img/dia-1-2026-b.jpg"]`. A galeria usa até 5 fotos.
 - **Fotos do kit:** campo `foto` de cada item do kit.
 - **Tinta da abertura:** as cores de cada slide, a duração da onda e o tempo de secagem ficam no início de `js/tinta.js`.
+- **Tinta dos dias:** as cores dos cards e da página de cada dia ficam em `TINTAS`, no início de `js/site.js`. A velocidade fica no início de `js/cards.js`.
 - **Fotos de fundo:** ficam em `img/fundo-*.webp` (as que terminam em `-p` são as do celular, em pé). Ao trocar uma, use o mesmo nome e atualize o autor em `creditosFotos`, porque a licença exige o crédito. A cor da tinta em volta de cada foto está em `data-anel`, no `index.html`.
 - **Links que ainda não existem:** deixe `""`. O botão aparece como "em breve".
 - **Programação definitiva:** troque `provisorio: true` por `false` para tirar o selo "Programação provisória".
-- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos cinco arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
+- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos seis arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
 
 ## Estrutura
 
@@ -20,6 +21,7 @@ Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit 
 index.html          estrutura das seções
 css/estilo.css      visual (cores no topo do arquivo)
 js/site.js          hero rotativo, calendário, página do dia, menu e sumário
+js/cards.js         tinta que enche os cards do calendário e o topo de cada dia (WebGL2)
 js/fotos.js         fotos de fundo que a tinta revela ao rolar (WebGL2)
 js/tinta.js         tinta da abertura: pincel, respingos e troca de slide (WebGL2)
 dados/recepcao.js   todo o conteúdo editável

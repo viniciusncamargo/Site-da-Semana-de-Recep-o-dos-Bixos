@@ -144,7 +144,8 @@ window.criarTinta = (hero, opcoes) => {
 
     // Sombra curta da tinta sobre o papel
     vec4 fs = ler(q - vec2(3., 6.));
-    cor *= 1. - .10 * smoothstep(T - .1, T + .12, fs.x + fs.y + fs.z + fs.w);
+    float sombra = .10 * smoothstep(T - .1, T + .12, fs.x + fs.y + fs.z + fs.w);
+    cor *= 1. - sombra;
 
     float larg = max(fwidth(s), .002);
     float dentro = smoothstep(T - larg * .7, T + larg * .7, s);
@@ -166,8 +167,9 @@ window.criarTinta = (hero, opcoes) => {
       cor = mix(cor, tinta, dentro);
       if (rampa > 0.) cor = mix(cor, ilumina(cor, gb * rampa * .8, 1.), dentro * (1. - temBorda));
     }
-    float a = smoothstep(aa, -aa, db);
-    saida = vec4(cor * a, a);
+    float a = smoothstep(aa, -aa, db) * smoothstep(0., 18., tam.y - p.y);
+    // Sem borda, o papel é a própria página: só a tinta e a sombra são opacas, para não tapar o texto logo abaixo.
+    saida = temBorda > .5 ? vec4(cor * a, a) : vec4(cor * dentro, dentro + sombra * (1. - dentro)) * a;
   }`.replaceAll("MARGEM", MARGEM.toFixed(1));
 
   const F_ONDA = COMUM + `
@@ -250,37 +252,8 @@ window.criarTinta = (hero, opcoes) => {
   // Fixas: fazem o desenho de cada slide e voltam ao lugar. Soltas: pinceladas e respingos, que secam e somem.
   let fixas = [], soltas = [], slide = 0, agora = 0, nascimento = 0;
   const semear = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
-  const curva = (pts, passo) => {   // Catmull-Rom com pontos a cada "passo" px
-    const saida = []; let sobra = 0, ant = null;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const [a, b, c, d] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]];
-      for (let k = 0; k < 60; k++) {
-        const t = k / 60, t2 = t * t, t3 = t2 * t;
-        const f = (j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3);
-        const p = [f(0), f(1), f(2)];
-        if (ant) { sobra += Math.hypot(p[0] - ant[0], p[1] - ant[1]); if (sobra >= passo) { saida.push([...p, Math.atan2(p[1] - ant[1], p[0] - ant[0])]); sobra = 0; } }
-        else saida.push([...p, 0]);
-        ant = p;
-      }
-    }
-    return saida;
-  };
   const fixa = (x, y, r, c, atraso, peso = 1) => fixas.push({ x, y, hx: x, hy: y, vx: 0, vy: 0, r, c, peso, nasce: nascimento + atraso });
 
-  // Faixa larga com as quatro tintas lado a lado, como um pincel enorme.
-  // "partes" diz quanto da largura cada cor ocupa.
-  const faixa = (pts, largura, cores, partes, atraso, dura) => {
-    const soma = partes.reduce((a, b) => a + b, 0);
-    let ini = 0; const vias = partes.map((p) => { const v = { meio: ((ini + p / 2) / soma - .5) * largura, larg: p / soma * largura }; ini += p; return v; });
-    const linha = curva(pts, largura * .085);
-    linha.forEach(([x, y, k, ang], i) => {
-      const s = i / linha.length;
-      cores.forEach((c, j) => {
-        const lado = vias[j].meio * k, r = vias[j].larg * .78 * k, passo = largura * .085;
-        fixa(x - Math.sin(ang) * lado, y + Math.cos(ang) * lado, r / .66, c, atraso + s * dura + j * 60, passo / (1.067 * r / .66));
-      });
-    });
-  };
   // Respingos em volta do desenho, nunca por cima dele.
   const pingos = (sorte, n, cx, cy, espalha, rMin, rMax, cores, atraso, livre = () => true) => {
     const desenho = fixas.slice();
@@ -311,19 +284,21 @@ window.criarTinta = (hero, opcoes) => {
   const compor = (recomeca) => {
     fixas = []; if (recomeca) nascimento = agora;
     const texto = hero.querySelectorAll(".slide")[slide];
-    const alto = texto.firstElementChild.offsetTop, vao = (alto + 68) / 2;
+    const alto = texto.firstElementChild.offsetTop;
     const direita = Math.max(...[...texto.querySelectorAll("p:not(.h1)")].map((p) => p.offsetLeft + p.offsetWidth));
-    const sorte = semear(slide ? 77 : 2027), pe = L < 760, X = (v) => v * L, Y = (v) => v * H, u = Math.min(L, H * 1.7);
+    const sorte = semear(slide ? 77 : 204), pe = L < 760, X = (v) => v * L, Y = (v) => v * H, u = Math.min(L, H * 1.7);
     if (slide === 0) {
       if (pe) {
-        const g = Math.min(u * .30, alto * .42), m = Math.min(vao, H * .22);
-        faixa([[X(1.12), m + g * .85, 1.1], [X(.86), m + g * .4, 1], [X(.60), m - g * .1, .9], [X(.38), m + g * .2, .9], [X(.16), m - g * .3, 1], [X(-.14), m - g * .1, 1.1]], g, [0, 1, 2, 3], [1.3, 1, .7, 1], 80, 850);
-        pingos(sorte, 9, X(.55), Y(.2), u * .5, 3, 8, [0, 1, 2, 3], 600, (x, y) => y > 84 && y < alto - 8);
-        estouro(sorte, X(.93), Y(.93), u * .11, 1, 760, 11);
+        estouro(sorte, X(.78), alto * .52, Math.min(u * .165, alto * .18), 3, 60, 14);
+        estouro(sorte, X(.27), alto * .62, Math.min(u * .10, alto * .12), 0, 200, 12);
+        estouro(sorte, X(.95), Y(.92), u * .12, 1, 340, 12);
+        pingos(sorte, 8, X(.5), Y(.24), u * .5, 3, 8, [0, 1, 2, 3], 400, (x, y) => y > 84 && y < alto - 8);
       } else {
-        faixa([[X(1.06), Y(-.10), 1.25], [X(.90), Y(.08), 1.1], [X(.72), Y(.24), .95], [X(.70), Y(.50), .9], [X(.86), Y(.64), 1], [X(.88), Y(.86), 1.12], [X(.74), Y(1.10), 1.3]], u * .25, [0, 1, 2, 3], [1.55, 1, .62, .95], 80, 1050);
-        estouro(sorte, Math.max(X(.60), direita + u * .07), Y(.80), u * .036, 1, 980, 11);
-        pingos(sorte, 15, X(.70), Y(.62), u * .24, 3, 12, [1, 3, 3, 2], 800, (x, y) => x > direita + 18 && y > Y(.56));
+        estouro(sorte, X(.875), Y(.62), u * .128, 3, 60, 16);
+        estouro(sorte, X(.955), Y(.13), u * .082, 0, 200, 14);
+        estouro(sorte, X(.735), Y(.22), u * .060, 1, 330, 13);
+        estouro(sorte, Math.max(X(.68), direita + u * .11), Y(.87), u * .052, 2, 450, 12);
+        pingos(sorte, 18, X(.80), Y(.52), u * .32, 3, 13, [0, 1, 2, 3], 420, (x, y) => x > X(.62) || (x > direita + 18 && y > Y(.6)));
       }
     } else if (pe) {
       estouro(sorte, X(.80), alto * .58, Math.min(u * .165, alto * .18), 1, 60, 14);
@@ -442,7 +417,9 @@ window.criarTinta = (hero, opcoes) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, base.width, base.height);
     gl.useProgram(pBase.p); gl.bindVertexArray(vaoBase);
     const u = pBase.u;
-    gl.uniform2f(u.tam, L, A); gl.uniform1f(u.piso, H); gl.uniform1f(u.tempo, t); gl.uniform1f(u.escala, escala); gl.uniform1f(u.temBorda, S.borda);
+    // Sem borda escorrendo, as manchas podem passar do fim da abertura. Quando a onda vem, o limite volta ao lugar.
+    const folga = S.borda ? 0 : (SOBRA + 30) * (1 - Math.min(1, (ondaAtual?.p || 0) * 1.6));
+    gl.uniform2f(u.tam, L, A); gl.uniform1f(u.piso, H + folga); gl.uniform1f(u.tempo, t); gl.uniform1f(u.escala, escala); gl.uniform1f(u.temBorda, S.borda);
     gl.uniform3fv(u.cores, S.cores.flatMap(rgb)); gl.uniform3fv(u.fundo, rgb(S.fundo));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };

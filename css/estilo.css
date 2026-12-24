@@ -68,8 +68,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .seta:hover { background: var(--sol); }
 .seta:disabled { opacity: .3; cursor: default; background: var(--papel); }
-.seta--clara { border-color: rgba(255,255,255,.5); background: transparent; color: #fff; }
-.seta--clara:hover { background: rgba(255,255,255,.12); }
+.seta--clara { background: transparent; }
+.seta--clara:hover { background: rgba(255,255,255,.35); }
 .seta--clara:disabled { background: transparent; }
 
 .selo { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--sol-claro); color: var(--tinta); font-size: .85rem; font-weight: 800; border: 1.5px solid #e9c437; }
@@ -225,7 +225,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   text-align: left; background: var(--papel); border: 2px solid var(--tinta); border-radius: var(--raio);
   transform: scale(var(--s)); transform-origin: center bottom; opacity: calc(.4 + .6 * var(--s) * var(--s));
   transition: transform .55s var(--mola), opacity .55s ease, translate .25s var(--mola), box-shadow .25s var(--mola);
-  box-shadow: 0 0 0 var(--tinta);
+  box-shadow: 0 0 0 var(--tinta); isolation: isolate; overflow: hidden;
 }
 .card:hover { translate: 0 -6px; box-shadow: 0 8px 0 var(--tinta); }
 .card:active { translate: 0 -2px; box-shadow: 0 3px 0 var(--tinta); }
@@ -242,6 +242,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .card__ver { margin-top: auto; display: flex; align-items: center; gap: 8px; font-weight: 800; }
 .card__ver svg { transition: transform .25s var(--mola); }
 .card:hover .card__ver svg { transform: translateX(4px); }
+
+/* A tinta sobe pelo card em js/cards.js. Cheio, ele é só cor de fundo; o texto escurece junto, para continuar legível. */
+.card__tinta { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.card--cheio { background: var(--cor); }
+.trilho.sem-tinta .card { transition: transform .55s var(--mola), opacity .55s ease, translate .25s var(--mola), box-shadow .25s var(--mola), background-color .3s; }
+.card :is(.card__semana, .card__num, .card__num small, .card__eventos b, .card__mais, .card__dia) { transition: color .3s, background-color .3s; }
+.card--pintado :is(.card__semana, .card__num, .card__num small, .card__eventos b, .card__mais) { color: var(--tinta); }
+.card--pintado .card__dia { background: rgba(255,255,255,.72); }
+.card--pintado :is(.card__semana, .card__dia, .card__num, .card__num small) { transition-delay: .16s; }
 
 /* Virada do card: ele vai ao centro girando, sem mudar de formato, mostra no verso a página do dia em miniatura
    e só então expande até ocupar a tela. Os quadros são calculados em site.js (quadrosVirada). */
@@ -261,19 +270,22 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dia__rolagem { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 .dia__barra {
   position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center;
-  padding: 12px var(--lateral); background: var(--azul); color: #fff;
+  padding: 12px var(--lateral); background: var(--cor); color: var(--tinta);
 }
-.dia__voltar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 10px; border-radius: 999px; font-weight: 800; border: 2px solid rgba(255,255,255,.5); }
-.dia__voltar:hover { background: rgba(255,255,255,.12); }
+/* Tinta que desce pelo topo ao trocar de dia: fica atrás dos botões e na frente do cabeçalho antigo. */
+.dia__onda { position: absolute; z-index: -1; top: 0; left: 0; width: 100%; pointer-events: none; }
+.dia__rolagem:has(.dia__onda:not([hidden])) .dia__corpo { position: relative; z-index: 3; }
+.dia__voltar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 10px; border-radius: 999px; font-weight: 800; border: 2px solid var(--tinta); }
+.dia__voltar:hover { background: rgba(255,255,255,.35); }
 .dia__navs { display: flex; gap: 8px; }
 .dia__conteudo.entra > * { animation: sobe .6s var(--mola) both; }
 .dia__conteudo.entra > *:nth-child(2) { animation-delay: .08s; }
 .dia__conteudo.entra > *:nth-child(3) { animation-delay: .16s; }
-.dia__cab { background: var(--azul); color: #fff; padding: 20px var(--lateral) 56px; display: grid; grid-template-columns: auto 1fr; gap: 12px 36px; align-items: end; }
-.dia__num { font-family: var(--fonte-titulo); font-weight: 800; font-size: clamp(6rem, 16vw, 11rem); line-height: .8; letter-spacing: -.05em; color: var(--sol); }
-.dia__cab p.data { font-weight: 800; opacity: .8; }
+.dia__cab { background: var(--cor); color: var(--tinta); padding: 20px var(--lateral) 56px; display: grid; grid-template-columns: auto 1fr; gap: 12px 36px; align-items: end; }
+.dia__num { font-family: var(--fonte-titulo); font-weight: 800; font-size: clamp(6rem, 16vw, 11rem); line-height: .8; letter-spacing: -.05em; }
+.dia__cab p.data { font-weight: 800; }
 .dia__cab h1 { font-size: clamp(2.3rem, 5.5vw, 4rem); margin-top: 6px; }
-.dia__cab p.intro { grid-column: 1 / -1; max-width: 62ch; font-size: 1.15rem; opacity: .92; margin-top: 12px; }
+.dia__cab p.intro { grid-column: 1 / -1; max-width: 62ch; font-size: 1.15rem; font-weight: 600; margin-top: 12px; }
 .dia__corpo { max-width: calc(var(--largura) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter) 72px; }
 .galeria { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 180px 180px; gap: 12px; margin-top: -32px; }
 .galeria > * { border-radius: 12px; overflow: hidden; background: var(--painel); }
@@ -300,7 +312,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dia__outros a { display: grid; place-items: center; padding: 10px 4px; border-radius: 10px; text-decoration: none; background: var(--painel); font-weight: 800; line-height: 1.2; font-size: .85rem; text-align: center; transition: background-color .2s; }
 .dia__outros a b { font-family: var(--fonte-titulo); font-size: 1.4rem; }
 .dia__outros a:hover { background: var(--azul-tinta); }
-.dia__outros a[aria-current="page"] { background: var(--azul); color: #fff; }
+.dia__outros a[aria-current="page"] { background: var(--cor); }
 
 /* ---------- Kit ---------- */
 .kit { background: var(--azul); color: #fff; }

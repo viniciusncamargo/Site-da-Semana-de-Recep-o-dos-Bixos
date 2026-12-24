@@ -13,12 +13,15 @@
   const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
+  // Cores da tinta dos dias, em rodízio: as mesmas quatro da abertura.
+  const TINTAS = ["#5f90ff", "#ff7352", "#ffcb3a", "#b59dff"];
+
   // Datas "AAAA-MM-DD" lidas no fuso local (new Date("2027-02-22") seria meia-noite UTC).
   const dias = D.dias.map((d, i) => {
     const [a, m, dd] = d.data.split("-").map(Number);
     const dt = new Date(a, m - 1, dd);
     return {
-      ...d, i, n: i + 1, id: `dia-${i + 1}`,
+      ...d, i, n: i + 1, id: `dia-${i + 1}`, cor: TINTAS[i % TINTAS.length],
       num: dd, mes: MESES[m - 1], mesLongo: MESES_LONGOS[m - 1],
       semana: SEMANA[dt.getDay()], semanaCurta: SEMANA[dt.getDay()].slice(0, 3),
     };
@@ -37,7 +40,8 @@
 
   const cardHTML = (d) => {
     const max = 3, ev = d.eventos.slice(0, max), resto = d.eventos.length - max;
-    return `<button class="card" type="button" data-abrir="${d.id}" aria-label="${esc(`${d.semana}, ${d.num} de ${d.mesLongo}: ${d.tema}. Ver o dia`)}">
+    return `<button class="card" type="button" style="--cor:${d.cor}" data-abrir="${d.id}" aria-label="${esc(`${d.semana}, ${d.num} de ${d.mesLongo}: ${d.tema}. Ver o dia`)}">
+      <canvas class="card__tinta" width="0" height="0"></canvas>
       <span class="card__cab"><span class="card__semana">${esc(d.semana)}</span><span class="card__dia">Dia ${d.n}</span></span>
       <span class="card__num">${d.num}<small>${d.mes}</small></span>
       <h3 class="card__tema">${esc(d.tema)}</h3>
@@ -216,10 +220,14 @@
   trilho.addEventListener("click", (e) => { if (arrastou) { e.preventDefault(); e.stopPropagation(); arrastou = false; } }, true);
   trilho.addEventListener("dragstart", (e) => e.preventDefault());
 
+  // Tinta que enche o card com o mouse (no toque, o card da vez) e cobre o topo do dia ao trocar (js/cards.js)
+  const cartoes = window.criarCards({ trilho, cards: $$("[data-abrir]"), calmo });
+
   /* ---------- Página do dia ---------- */
   const telaDia = $("#dia");
   const conteudoDia = $("[data-dia-conteudo]");
   const rolagemDia = $("[data-dia-rolagem]");
+  const ondaDia = $("[data-dia-onda]");
   let diaAberto = -1, animando = false;
 
   const fotosHTML = (d) => {
@@ -256,6 +264,7 @@
 
   const preencherDia = (i, entrada = true) => {
     const d = dias[i];
+    telaDia.style.setProperty("--cor", d.cor);
     conteudoDia.innerHTML = paginaDia(d);
     conteudoDia.classList.remove("entra");
     if (entrada) { void conteudoDia.offsetWidth; conteudoDia.classList.add("entra"); }
@@ -305,6 +314,7 @@
     const centro = Math.min(1.1, (H - 32) / h, (W - 32) / w);
     $(".card", frente).style.visibility = "visible";
     verso.style.width = W + "px";
+    verso.style.setProperty("--cor", dias[diaAberto].cor);
     document.body.appendChild(el);
     // Reduzida, a página mostra só a coluna de conteúdo, sem as margens laterais das telas largas
     const coluna = Math.min(W, $(".dia__corpo", verso).offsetWidth);
@@ -383,17 +393,21 @@
     if (i < 0 || i >= dias.length || animando) return;
     fecharMega(); fecharGaveta();
     if (diaAberto >= 0) {
-      // Já está aberto: troca o conteúdo
+      // Já está aberto: a tinta do novo dia cobre o topo, e só então o conteúdo troca
       if (i === diaAberto) return;
-      preencherDia(i);
-      $("#dia-titulo").focus({ preventScroll: true });
+      rolagemDia.scrollTop = 0;
+      const altura = Math.round($(".dia__cab", conteudoDia).getBoundingClientRect().bottom - telaDia.getBoundingClientRect().top);
+      cartoes.cobrirTopo(ondaDia, altura, dias[i].cor, () => { preencherDia(i); $("#dia-titulo").focus({ preventScroll: true }); });
+      diaAberto = i;
       return;
     }
     animando = true; segurarAbertura(true);
     const card = $(`[data-abrir="${dias[i].id}"]`);
     if (animar && !calmo()) {
       preencherDia(i, false);
+      cartoes.prender(i, !visivel(card.getBoundingClientRect()));
       const v = criarVirada(card);
+      cartoes.acompanhar(i, $(".card__tinta", v.frente));
       card.style.visibility = "hidden";
       await animarVirada(v, true);
       mostrarTelaDia();
@@ -401,6 +415,7 @@
       card.style.visibility = "";
     } else {
       preencherDia(i);
+      cartoes.prender(i, true);
       mostrarTelaDia();
       if (!calmo()) telaDia.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
     }
@@ -411,6 +426,8 @@
   async function fecharDia(animar = true) {
     if (diaAberto < 0 || animando) return;
     animando = true;
+    cartoes.concluirTopo();
+    cartoes.prender(diaAberto, true);
     const card = $(`[data-abrir="${dias[diaAberto].id}"]`);
     const rolagem = rolagemDia.scrollTop;
     esconderTelaDia();
@@ -436,6 +453,7 @@
     document.title = `Semana de Recepção Poli ${D.ano}`;
     diaAberto = -1;
     card.focus({ preventScroll: true });
+    cartoes.soltar();
     terminarAnimacao();
   }
 

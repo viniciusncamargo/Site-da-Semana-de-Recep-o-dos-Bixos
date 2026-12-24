@@ -22,7 +22,7 @@ window.RECEPCAO = {
 
   hero: [
     {
-      titulo: "Bem-vindos à mais fudida do Brasil!",
+      titulo: "Bem-vindos à mais foda do Brasil!",
       texto: "Você passou na Poli. Agora vem a melhor semana do ano: oito dias para conhecer a escola, a cidade universitária e as pessoas que vão estar com você nos próximos cinco anos.",
       nota: "E já garanta o seu kit bixo para chegar com a cara da Poli.",
       botao: { rotulo: "Ver a programação", href: "#calendario" }

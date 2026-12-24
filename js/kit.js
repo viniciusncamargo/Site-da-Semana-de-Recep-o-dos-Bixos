@@ -6,7 +6,7 @@ window.criarKit = (opcoes) => {
   "use strict";
   const { secao, itens, esc, calmo } = opcoes;
 
-  const CORES = ["#8fb2ff", "#ff9478", "#c7b5ff", "#fff"];   // em rodízio
+  const CORES = ["#8d9bff", "#fff0c7", "#c9d0ff", "#fff"];   // em rodízio
   const ENTRADA = 900;   // da chegada na seção até o primeiro painel abrir, em ms
 
   // Desenhos de traço em caixa de 64: [forma preenchida, detalhes]. A chave é o campo "desenho" do item.

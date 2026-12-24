@@ -14,7 +14,7 @@
   const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
   // Cores da tinta dos dias, em rodízio: as mesmas quatro da abertura.
-  const TINTAS = ["#5f90ff", "#ff7352", "#ffcb3a", "#b59dff"];
+  const TINTAS = ["#8d9bff", "#ffd970", "#c9d0ff", "#ffb800"];
 
   // Datas "AAAA-MM-DD" lidas no fuso local (new Date("2027-02-22") seria meia-noite UTC).
   const dias = D.dias.map((d, i) => {
@@ -42,6 +42,7 @@
     const max = 3, ev = d.eventos.slice(0, max), resto = d.eventos.length - max;
     return `<button class="card" type="button" style="--cor:${d.cor}" data-abrir="${d.id}" aria-label="${esc(`${d.semana}, ${d.num} de ${d.mesLongo}: ${d.tema}. Ver o dia`)}">
       <canvas class="card__tinta" width="0" height="0"></canvas>
+      ${window.criarCena(d.cena, d.i)}
       <span class="card__cab"><span class="card__semana">${esc(d.semana)}</span><span class="card__dia">Dia ${d.n}</span></span>
       <span class="card__num">${d.num}<small>${d.mes}</small></span>
       <h3 class="card__tema">${esc(d.tema)}</h3>
@@ -381,7 +382,7 @@
     // Se a página estava rolada ao fechar, ela volta ao topo enquanto encolhe
     if (v.rolagem) anims.push($(".dia__conteudo", v.verso).animate(q.conteudo, op));
     // A sombra nasce junto com o movimento, sem aparecer de repente
-    const sombra = "0 30px 60px -20px rgba(18, 23, 53, .45)";
+    const sombra = "0 30px 60px -20px rgba(0, 0, 44, .45)";
     anims.push($(".card", v.frente).animate([{ boxShadow: v.sombra }, { boxShadow: sombra, offset: .2 }, { boxShadow: sombra }], op));
     await Promise.all(anims.map((a) => a.finished.catch(() => {})));
   };

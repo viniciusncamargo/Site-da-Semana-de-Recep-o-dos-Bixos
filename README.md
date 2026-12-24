@@ -7,6 +7,7 @@ Site estático (HTML, CSS e JavaScript puros, sem build), com as cores e fontes 
 Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit bixo, contatos, FAQ e "Conheça a Poli".
 
 - **Fotos dos dias:** coloque as imagens em `img/` e liste-as no campo `fotos` do dia, ex.: `fotos: ["img/dia-1-2026-a.jpg", "img/dia-1-2026-b.jpg"]`. A galeria usa até 5 fotos.
+- **Imagens dos cards:** cada dia tem um campo `cena`, com o nome do desenho: `bienio`, `torre`, `barraca`, `gol`, `foguete`, `camping`, `masp` ou `livro`. Se a programação mudar, é só trocar o nome. Os desenhos ficam em `js/cenas.js`.
 - **Fotos do kit:** coloque a imagem em `img/` e escreva o caminho no campo `foto` do item, ex.: `foto: "img/kit-caneca.jpg"`. O ideal é uma foto de uns 1200 px de largura, com o produto no centro e espaço em volta, sobretudo embaixo, onde fica a descrição. Sem foto, aparece o desenho do campo `desenho` (os desenhos ficam em `js/kit.js`).
 - **Tinta da abertura:** as cores de cada slide, a duração da onda e o tempo de secagem ficam no início de `js/tinta.js`.
 - **Tinta dos dias:** as cores dos cards e da página de cada dia ficam em `TINTAS`, no início de `js/site.js`. A velocidade fica no início de `js/cards.js`.
@@ -15,7 +16,7 @@ Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit 
 - **Fundo do FAQ:** os desenhos ficam em `js/rabiscos.js` (cada um é um traço numa caixa de 64 por 64). As cores são `--faq-fundo` e `--faq-risco`, no topo de `css/estilo.css`.
 - **Links que ainda não existem:** deixe `""`. O botão aparece como "em breve".
 - **Programação definitiva:** troque `provisorio: true` por `false` para tirar o selo "Programação provisória".
-- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos nove arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
+- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos dez arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
 
 ## Estrutura
 
@@ -23,6 +24,7 @@ Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit 
 index.html          estrutura das seções
 css/estilo.css      visual (cores no topo do arquivo)
 js/site.js          hero rotativo, calendário, página do dia, menu e sumário
+js/cenas.js         imagens dos cards do calendário
 js/cards.js         tinta que enche os cards do calendário e o topo de cada dia (WebGL2)
 js/fotos.js         fotos de fundo que a tinta revela ao rolar (WebGL2)
 js/kit.js           painéis do kit bixo que se abrem

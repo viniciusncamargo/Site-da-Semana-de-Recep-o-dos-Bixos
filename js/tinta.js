@@ -153,13 +153,15 @@ window.criarTinta = (hero, opcoes) => {
   const { MARGEM, COMUM, V_TELA, V_GOTA, F_GOTA, rgb, programa, quadro, cortina } = window.TintaGL;
 
   /* ---------- Ajustes ---------- */
-  const PAPEL = "#fbfbfe";
+  const PAPEL = "#fcfcfe";
+  // A última cor de cada slide é escura como o texto: fica nas manchas, mas não na tinta do mouse, que passa por baixo do título.
   const SLIDES = [
-    { fundo: PAPEL, borda: 0, cores: ["#ffcb3a", "#ff7352", "#b59dff", "#5f90ff"] },
-    { fundo: "#ffd84d", borda: 1, cores: ["#ffffff", "#ff7352", "#b59dff", "#5f90ff"] },
+    { fundo: PAPEL, borda: 0, cores: ["#ffd970", "#ffb800", "#8d9bff", "#14145c"] },
+    { fundo: "#ffb800", borda: 1, cores: ["#ffffff", "#8d9bff", "#fff0c7", "#14145c"] },
   ];
   const SOBRA = 84;          // quanto a tinta escorre abaixo da abertura, em px
   const ONDA_MS = 1900;      // duração da tinta escorrendo que troca de slide
+  const CLARAS = 3;          // quantas cores de cada slide a tinta do mouse usa
   const VIDA = 3400;         // tempo até a pincelada do mouse secar e sumir
   const MAX = 1500;          // máximo de gotas ao mesmo tempo
 
@@ -350,14 +352,14 @@ window.criarTinta = (hero, opcoes) => {
       estouro(sorte, X(.955), Y(.76), u * .105, 3, 220, 15);
       estouro(sorte, X(.69), Y(.80), u * .068, 2, 360, 13);
       estouro(sorte, X(.95), Y(.13), u * .060, 0, 460, 12);
-      pingos(sorte, 18, X(.82), Y(.5), u * .30, 3, 13, [0, 1, 2, 3], 420);
+      pingos(sorte, 18, X(.82), Y(.5), u * .30, 3, 13, [0, 1, 2], 420);
     }
   };
 
   const solta = (o) => { if (fixas.length + soltas.length >= MAX) soltas.splice(0, 20); soltas.push({ vx: 0, vy: 0, atrito: 0, peso: 1, vida: VIDA, entra: 90, nasce: agora, ...o }); };
   const escorrer = (x, y, r, c, ate) => solta({ x, y, r: r / .707, c, vy: ate * 1.5, atrito: 1.5, vida: VIDA * .95, rastro: r, ult: y });
   const respingo = (x, y) => {
-    const c = corAtual(true), c2 = (c + 1 + Math.floor(Math.random() * 3)) % 4, r = 26 + Math.random() * 14;
+    const c = corAtual(true), c2 = (c + 1 + Math.floor(Math.random() * 2)) % CLARAS, r = 26 + Math.random() * 14;
     solta({ x, y, r: r / .707, c, entra: 150 });
     const n = 13 + Math.floor(Math.random() * 6), giro = Math.random() * 6.283;
     for (let i = 0; i < n; i++) {
@@ -378,7 +380,7 @@ window.criarTinta = (hero, opcoes) => {
 
   /* ---------- Pincel ---------- */
   let cor = 0;
-  const corAtual = (troca) => (troca ? (cor = (cor + 1) % 4) : cor);
+  const corAtual = (troca) => (troca ? (cor = (cor + 1) % CLARAS) : cor);
   const pincel = { on: false, x: 0, y: 0, ax: 0, ay: 0, vel: 0, andou: 0, sobra: 0, t: 0 };
   const mover = (x, y) => {
     const parado = agora - pincel.t > 420;
@@ -399,7 +401,7 @@ window.criarTinta = (hero, opcoes) => {
       const x = pincel.x + dx * s / d, y = pincel.y + dy * s / d;
       const peso = passo / (1.067 * r / .66);
       solta({ x, y, r: r / .66, c: cor, peso, entra: 130 });
-      solta({ x: x + nxu * r * .95, y: y + nyu * r * .95, r: r * .42 / .66, c: (cor + 1) % 4, peso: passo / (1.067 * r * .42 / .66), entra: 130, vida: VIDA * .85 });
+      solta({ x: x + nxu * r * .95, y: y + nyu * r * .95, r: r * .42 / .66, c: (cor + 1) % CLARAS, peso: passo / (1.067 * r * .42 / .66), entra: 130, vida: VIDA * .85 });
       if (Math.random() < .05) escorrer(x, y + r * .4, 3.4 + Math.random() * 2.4, cor, 40 + Math.random() * 90);
       if (pincel.vel > 900 && Math.random() < .16) {
         const g = 2.2 + Math.random() * 4, lado = Math.random() > .5 ? 1 : -1;

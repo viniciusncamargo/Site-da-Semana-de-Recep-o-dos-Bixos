@@ -58,10 +58,7 @@
   const linkKit = $("[data-kit-link]");
   if (K.link) { linkKit.href = K.link; linkKit.target = "_blank"; linkKit.rel = "noopener"; linkKit.insertAdjacentHTML("beforeend", seta); }
   else { linkKit.setAttribute("aria-disabled", "true"); linkKit.textContent = "Loja do kit abre em breve"; }
-  $("[data-kit-itens]").innerHTML = K.itens.map((it) => `<li class="kit__item">
-      <div class="kit__foto">${it.foto ? `<img src="${esc(it.foto)}" alt="${esc(it.nome)}" loading="lazy">` : `<div class="foto-vazia" style="height:100%">Foto do produto em breve</div>`}</div>
-      <div class="info"><h3>${esc(it.nome)}</h3><p>${esc(it.texto)}</p></div>
-    </li>`).join("");
+  window.criarKit?.({ secao: $("#kit"), itens: K.itens, esc, calmo });
 
   // Contatos
   const ICONES = {
@@ -546,7 +543,7 @@
   $("[data-creditos]").innerHTML = "Fotos de fundo: " + D.creditosFotos.map((c) => `<a href="${esc(c.link)}"${externo(c.link)}>${esc(c.texto)}</a> (<a href="${esc(c.licencaLink)}"${externo(c.licencaLink)}>${esc(c.licenca)}</a>)`).join(", ") + '. Recortadas e com ajuste de cor. Mapa do campus: © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.';
 
   /* ---------- Revelar ao rolar ---------- */
-  const revelar = $$(".secao h2, .secao__sub, .contato__grade, .kit__itens, .faq__lista, .conheca__grade");
+  const revelar = $$(".secao h2, .secao__sub, .contato__grade, .faq__lista, .conheca__grade");
   if (!calmo()) {
     revelar.forEach((el) => el.classList.add("revela"));
     const obsRevela = new IntersectionObserver((entradas) => entradas.forEach((e) => {

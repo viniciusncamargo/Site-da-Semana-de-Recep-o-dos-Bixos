@@ -289,23 +289,25 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .card--pintado :is(.card__num, .card__num small) { transition-delay: .16s; }
 
 /* Com o card pintado, uma coisa de cada imagem se mexe, uma vez. */
-.cena [class^="cena__"] { transition: transform .9s var(--mola), opacity .5s; transform-box: fill-box; transform-origin: 50% 50%; }
+:is(.cena, .capa) [class^="cena__"] { transition: transform .9s var(--mola), opacity .5s; transform-box: fill-box; transform-origin: 50% 50%; }
 .cena__acende { opacity: 0; }
-.cena .cena__fogo { transform: scaleY(0); transform-origin: 50% 0; }
-.card--pintado .cena__sobe { transform: translateY(-16px); }
-.card--pintado .cena__desce { transform: translateY(18px); }
-.card--pintado .cena__ponteiro { transform: rotate(360deg); }
-.cena .cena__ponteiro { transform-origin: 50% 100%; }
-.card--pintado .cena__balanca { transform: translateY(5px); }
-.card--pintado .cena__chute { transform: translate(128px, -34px) rotate(300deg); }
-.card--pintado .cena__decola { transform: translateY(-34px); }
-.card--pintado .cena__fogo { transform: none; }
-.card--pintado .cena__acende { opacity: 1; }
+:is(.cena, .capa) .cena__fogo { transform: scaleY(0); transform-origin: 50% 0; }
+:is(.card--pintado, .capa--viva) .cena__sobe { transform: translateY(-16px); }
+:is(.card--pintado, .capa--viva) .cena__desce { transform: translateY(18px); }
+:is(.card--pintado, .capa--viva) .cena__ponteiro { transform: rotate(360deg); }
+:is(.cena, .capa) .cena__ponteiro { transform-origin: 50% 100%; }
+:is(.card--pintado, .capa--viva) .cena__balanca { transform: translateY(5px); }
+:is(.card--pintado, .capa--viva) .cena__chute { transform: translate(128px, -34px) rotate(300deg); }
+:is(.card--pintado, .capa--viva) .cena__decola { transform: translateY(-34px); }
+:is(.card--pintado, .capa--viva) .cena__fogo { transform: none; }
+:is(.card--pintado, .capa--viva) .cena__acende { opacity: 1; }
+:is(.card--pintado, .capa--viva) .cena__apaga { opacity: 0; }
 
 /* Virada do card: ele vai ao centro girando, sem mudar de formato, mostra no verso a página do dia em miniatura
    e só então expande até ocupar a tela. Os quadros são calculados em site.js (quadrosVirada). */
 .virada { position: fixed; z-index: 45; inset: var(--h) 0 0; overflow: hidden; pointer-events: none; }
 .virada__fundo { position: absolute; inset: 0; background: var(--tinta); opacity: 0; }
+.virada__tinta { position: absolute; }   /* pincelada (js/pincelada.js), atrás do card e da página */
 .virada__face { position: absolute; top: 0; left: 0; transform-origin: 0 0; opacity: 0; will-change: transform, opacity; }
 .virada__frente .card { width: 100%; height: 100%; transform: none; opacity: 1; translate: none; transition: none; }
 .virada__verso { background: var(--fundo); }
@@ -320,8 +322,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dia__rolagem { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 .dia__barra {
   position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center;
-  padding: 12px var(--lateral); background: var(--cor); color: var(--tinta);
+  padding: 12px var(--lateral); background: var(--ceu); color: var(--tinta); transition: color .25s;
 }
+.dia__barra :is(.dia__voltar, .seta) { transition: border-color .25s, background-color .2s, opacity .2s; }
 /* Tinta que desce pelo topo ao trocar de dia: fica atrás dos botões e na frente do cabeçalho antigo. */
 .dia__onda { position: absolute; z-index: -1; top: 0; left: 0; width: 100%; pointer-events: none; }
 .dia__rolagem:has(.dia__onda:not([hidden])) .dia__corpo { position: relative; z-index: 3; }
@@ -329,25 +332,48 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dia__voltar:hover { background: rgba(255,255,255,.35); }
 .dia__navs { display: flex; gap: 8px; }
 /* No alto do dia, só o texto entra: o fundo já está pintado pela tinta que escorreu */
-.dia__conteudo.entra > *:not(.dia__cab), .dia__conteudo.entra .dia__cab > * { animation: sobe .6s var(--mola) both; }
+.dia__conteudo.entra > *:not(.dia__cab), .dia__conteudo.entra .dia__cab > *:not(.dia__capa) { animation: sobe .6s var(--mola) both; }
 .dia__conteudo.entra > *:nth-child(2) { animation-delay: .08s; }
 .dia__conteudo.entra > *:nth-child(3) { animation-delay: .16s; }
-.dia__cab { background: var(--cor); color: var(--tinta); padding: 20px var(--lateral) 56px; display: grid; grid-template-columns: auto 1fr; gap: 12px 36px; align-items: end; }
-.dia__num { font-family: var(--fonte-titulo); font-weight: 800; font-size: clamp(6rem, 16vw, 11rem); line-height: .8; letter-spacing: -.05em; }
+/* Texto à esquerda e a paisagem do dia (js/cenas.js) atrás, com o marco à direita. O chão dela é o fundo da página.
+   Sobe 1px por baixo da barra, para não aparecer uma linha entre os dois quando a página está reduzida, na virada. */
+.dia__cab { position: relative; isolation: isolate; overflow: hidden; min-height: 397px; margin-top: -1px; padding: 11px var(--lateral) 92px; background: var(--ceu); color: var(--tinta); }
+.dia__capa { position: absolute; z-index: -1; inset: auto 0 0; height: 466px; }
+.capa { display: block; width: 100%; height: 100%; }
+.capa__terra { fill: var(--fundo); }
+.dia__num { display: block; font-family: var(--fonte-titulo); font-weight: 800; font-size: clamp(5rem, 12vw, 9.4rem); line-height: .8; letter-spacing: -.05em; margin-bottom: 18px; }
 .dia__cab p.data { font-weight: 800; }
-.dia__cab h1 { font-size: clamp(2.3rem, 5.5vw, 4rem); margin-top: 6px; }
-.dia__cab p.intro { grid-column: 1 / -1; max-width: 62ch; font-size: 1.15rem; font-weight: 600; margin-top: 12px; }
+.dia__cab h1 { font-size: clamp(2.3rem, 4.4vw, 3.9rem); margin-top: 6px; }
+.dia__cab p.intro { max-width: min(46ch, 41vw); font-size: 1.1rem; font-weight: 600; margin-top: 12px; }
+.dia .noite, .virada .noite { color: #fff; }   /* céu escuro */
+.dia__barra.noite :is(.dia__voltar, .seta) { border-color: #fff; }
+.dia__barra.noite :is(.dia__voltar, .seta:not(:disabled)):hover { background: rgba(255,255,255,.18); }
+/* A paisagem viva: nuvens que andam, estrelas que piscam. Ao trocar de dia, ela sobe do chão, já com o céu pintado pela tinta. */
+.capa--viva .nuvem { animation: vai-e-vem 13s ease-in-out infinite alternate; }
+.capa--viva .nuvem:nth-of-type(even) { animation-duration: 17s; animation-direction: alternate-reverse; animation-delay: -17s; }
+.capa--viva :is(.cena__decola, .cena__balanca) { animation: flutua 2.6s .9s ease-in-out infinite alternate; }
+.capa--viva .estrelas { animation: pisca 2.8s ease-in-out infinite alternate; }
+.entra .capa__fundo { animation: capa-sobe .9s var(--mola) backwards; }
+.entra .capa__chao { animation: capa-sobe .9s .1s var(--mola) backwards; }
+.entra .capa__ceu { animation: sobe .9s .2s var(--mola) backwards; }
+.entra .capa [class^="cena__"] { transition-delay: .55s; }
+@keyframes vai-e-vem { to { translate: 16px 0; } }
+@keyframes flutua { to { translate: 0 -5px; } }
+@keyframes pisca { to { opacity: .25; } }
+@keyframes capa-sobe { from { translate: 0 230px; } }
 .dia__corpo { max-width: calc(var(--largura) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter) 72px; }
-.galeria { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 180px 180px; gap: 12px; margin-top: -32px; }
-.galeria > * { border-radius: 12px; overflow: hidden; background: var(--painel); }
+.galeria { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-auto-rows: 180px; gap: 12px; }
+.galeria > * { margin: 0; border-radius: 12px; overflow: hidden; background: var(--painel); }
 .galeria > *:first-child { grid-row: span 2; }
-.galeria img { width: 100%; height: 100%; object-fit: cover; }
-.foto-vazia {
-  display: grid; place-items: center; text-align: center; padding: 16px; color: var(--tinta-suave); font-weight: 700; font-size: .9rem;
-  background: repeating-linear-gradient(135deg, var(--painel) 0 14px, #e8e8f3 14px 28px); border: 1.5px dashed var(--linha);
+.galeria > *:nth-child(4):last-child { grid-column: span 2; }
+@media (min-width: 641px) {   /* até três fotos: lado a lado, do mesmo tamanho */
+  .galeria:not(:has(> :nth-child(4))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; grid-auto-rows: 300px; }
+  .galeria:not(:has(> :nth-child(4))) > *:first-child { grid-row: auto; }
 }
-.dia__secoes { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; margin-top: 56px; align-items: start; }
-.dia__secoes h2 { font-size: 1.9rem; margin-bottom: 20px; }
+.galeria img { width: 100%; height: 100%; object-fit: cover; }
+.dia__fotos { margin-top: 56px; }
+.dia__fotos h2, .dia__secoes h2 { font-size: 1.9rem; margin-bottom: 20px; }
+.dia__secoes { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; margin-top: 24px; align-items: start; }
 .linha-tempo { display: grid; gap: 0; }
 .evento { display: grid; grid-template-columns: 76px 1fr; gap: 20px; padding: 22px 0; border-top: 1px solid var(--linha); }
 .evento:last-child { border-bottom: 1px solid var(--linha); }
@@ -563,6 +589,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .faq { padding-bottom: 168px; }   /* faixa de rabiscos: no celular as perguntas cobrem quase todo o fundo */
   .contato__grade { grid-template-columns: 1fr; }
   .dia__outros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* A paisagem vai para baixo do texto; --k é o tamanho dela (site.js) */
+  .dia__cab { min-height: 0; padding-bottom: calc(200px * var(--k, 1.35)); }
+  .dia__capa { height: 400px; }
+  .dia__cab p.intro { max-width: 62ch; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
@@ -572,9 +602,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .secao__topo { flex-direction: column; align-items: flex-start; }
   .cal__setas .seta { display: none; }
   .card { width: min(78vw, 320px); --cena: 176px; }
-  .galeria { grid-template-columns: 1fr 1fr; grid-template-rows: 200px 120px 120px; }
-  .galeria > *:first-child { grid-column: span 2; grid-row: auto; }
-  .dia__cab { grid-template-columns: 1fr; }
+  .galeria { grid-template-columns: 1fr 1fr; grid-auto-rows: 120px; }
+  .galeria > *:is(:first-child, :nth-child(even):last-child) { grid-column: span 2; }
   .evento { grid-template-columns: 1fr; gap: 6px; }
   .conheca__grade { grid-template-columns: 1fr; }
   .conheca__grade li, .conheca__grade li:nth-child(even) { padding-left: 0; border-left: 0; }

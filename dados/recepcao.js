@@ -3,8 +3,8 @@
   Edite só este arquivo para mudar textos, datas, eventos, links e fotos.
 
   - Fotos: coloque o arquivo em img/ e escreva o caminho, ex.: "img/dia-1-2026-a.jpg".
-    Enquanto o campo "fotos" de um dia estiver vazio, o site mostra espaços reservados.
-  - cena: a imagem do card de cada dia. As opções são bienio, torre, barraca, gol, foguete, camping, masp e livro.
+    Elas aparecem na página do dia, embaixo da programação. Com o campo "fotos" vazio, essa parte não aparece.
+  - cena: a imagem de cada dia, no card e no topo da página dele. As opções são bienio, torre, barraca, gol, foguete, camping, masp e livro.
   - Links que ainda não existem ficam como "" e o botão aparece como "em breve".
   - provisorio: true mostra o aviso "Programação provisória" no calendário.
 */

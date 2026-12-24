@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Nunito:wght@400;600;700;800&display=swap">
-  <!-- Ao mudar o CSS, o JS ou os dados, troque o número depois de "?v=" nos oito arquivos:
+  <!-- Ao mudar o CSS, o JS ou os dados, troque o número depois de "?v=" nos nove arquivos:
        evita que o navegador misture versões antigas e novas. -->
-  <link rel="stylesheet" href="css/estilo.css?v=12">
+  <link rel="stylesheet" href="css/estilo.css?v=13">
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -115,22 +115,29 @@
 
     <!-- 3. Kit bixo -->
     <section class="secao kit" id="kit" aria-labelledby="kit-titulo">
-      <div class="container kit__grade">
-        <div class="kit__texto">
-          <h2 id="kit-titulo">Kit bixo</h2>
-          <p class="secao__sub">Tudo o que você vai usar na semana de recepção, e muito depois dela.</p>
-          <div class="kit__preco"><span data-kit-preco></span></div>
-          <h3>Como comprar</h3>
-          <ol class="passos" data-kit-passos></ol>
-          <a class="botao botao--sol" data-kit-link>Comprar o kit</a>
+      <!-- Compasso do fundo, centrado em (0, 0) -->
+      <svg class="kit__compasso" width="1" height="1" aria-hidden="true">
+        <g class="kit__eixos"><path d="M-400 0H2000M0-200V410"/><circle r="6"/></g>
+        <path class="kit__arco" pathLength="1" d="M-373.900-67.900A380 380 0 1 1 373.900 67.900A380 380 0 1 1-373.900-67.900"/>
+        <g class="kit__raio"><path d="M0 0L-373.900-67.900M-358-56L-373.900-67.900L-355-74"/><text x="-180" y="-46" transform="rotate(10.300-180-46)">R 2027</text></g>
+      </svg>
+      <div class="container">
+        <div class="kit__topo">
+          <div>
+            <h2 id="kit-titulo">Kit bixo</h2>
+            <p class="secao__sub">Tudo o que você vai usar na semana de recepção, e muito depois dela.</p>
+          </div>
+          <div class="kit__compra"><span data-kit-preco></span><a class="botao" data-kit-link>Comprar o kit</a></div>
         </div>
-        <ul class="kit__itens" data-kit-itens></ul>
+        <ul class="paineis" data-kit-itens></ul>
+        <h3 class="so-leitor">Como comprar</h3>
+        <ol class="passos" data-kit-passos></ol>
       </div>
     </section>
 
     <!-- 4. Contato -->
     <section class="secao contato" id="contato" aria-labelledby="contato-titulo">
-      <div class="foto" data-foto="campus" data-x="0.74" data-y="0.34" data-capa="#222e84" data-anel="azul" aria-hidden="true">
+      <div class="foto" data-foto="campus" data-x="0.74" data-y="0.34" data-capa="#ffd84d" data-anel="sol" aria-hidden="true">
         <picture>
           <source media="(max-width: 760px)" srcset="img/fundo-campus-p.webp">
           <img src="img/fundo-campus.webp" alt="" loading="lazy" decoding="async">
@@ -231,12 +238,13 @@
     </div>
   </div>
 
-  <script src="dados/recepcao.js?v=12"></script>
-  <script src="js/tinta.js?v=12"></script>
-  <script src="js/fotos.js?v=12"></script>
-  <script src="js/cards.js?v=12"></script>
-  <script src="js/mapa.js?v=12"></script>
-  <script src="js/rabiscos.js?v=12"></script>
-  <script src="js/site.js?v=12"></script>
+  <script src="dados/recepcao.js?v=13"></script>
+  <script src="js/tinta.js?v=13"></script>
+  <script src="js/fotos.js?v=13"></script>
+  <script src="js/cards.js?v=13"></script>
+  <script src="js/kit.js?v=13"></script>
+  <script src="js/mapa.js?v=13"></script>
+  <script src="js/rabiscos.js?v=13"></script>
+  <script src="js/site.js?v=13"></script>
 </body>
 </html>

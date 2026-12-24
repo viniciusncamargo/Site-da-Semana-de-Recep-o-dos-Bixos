@@ -126,13 +126,16 @@ window.RECEPCAO = {
     precoNota: "Preço a divulgar",
     link: "",
     itens: [
-      { nome: "Camiseta oficial", texto: "A camiseta da turma de 2027, para usar na semana e nos jogos.", foto: "" },
-      { nome: "Caneca", texto: "Para o café antes da primeira aula.", foto: "" },
-      { nome: "Sacochila", texto: "Leve e resistente, para o dia a dia na Cidade Universitária.", foto: "" },
-      { nome: "Adesivos", texto: "Para o notebook, a garrafa e onde mais couber.", foto: "" }
+      // foto: "" mostra o desenho do item. Com a foto (ex.: "img/kit-caneca.jpg"), ela ocupa o painel inteiro.
+      { nome: "Camiseta oficial", texto: "A camiseta da turma de 2027, para usar na semana e nos jogos.", desenho: "camiseta", foto: "" },
+      { nome: "Caneca", texto: "Para o café antes da primeira aula.", desenho: "caneca", foto: "" },
+      { nome: "Sacochila", texto: "Leve e resistente, para o dia a dia na Cidade Universitária.", desenho: "sacochila", foto: "" },
+      { nome: "Estojo", texto: "Para caneta, lapiseira e tudo o que vai para a prova.", desenho: "estojo", foto: "" },
+      { nome: "Régua", texto: "Para as primeiras aulas de desenho.", desenho: "regua", foto: "" },
+      { nome: "Adesivos", texto: "Para o notebook, a garrafa e onde mais couber.", desenho: "adesivos", foto: "" }
     ],
     passos: [
-      "Abra a loja do kit bixo pelo botão abaixo.",
+      "Abra a loja do kit bixo pelo botão acima.",
       "Escolha o tamanho da camiseta e faça o pagamento.",
       "Retire o kit no estande do Grêmio no primeiro dia da semana de recepção."
     ]

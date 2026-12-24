@@ -7,7 +7,7 @@ Site estático (HTML, CSS e JavaScript puros, sem build), com as cores e fontes 
 Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit bixo, contatos, FAQ e "Conheça a Poli".
 
 - **Fotos dos dias:** coloque as imagens em `img/` e liste-as no campo `fotos` do dia, ex.: `fotos: ["img/dia-1-2026-a.jpg", "img/dia-1-2026-b.jpg"]`. A galeria usa até 5 fotos.
-- **Fotos do kit:** campo `foto` de cada item do kit.
+- **Fotos do kit:** coloque a imagem em `img/` e escreva o caminho no campo `foto` do item, ex.: `foto: "img/kit-caneca.jpg"`. O ideal é uma foto de uns 1200 px de largura, com o produto no centro e espaço em volta, sobretudo embaixo, onde fica a descrição. Sem foto, aparece o desenho do campo `desenho` (os desenhos ficam em `js/kit.js`).
 - **Tinta da abertura:** as cores de cada slide, a duração da onda e o tempo de secagem ficam no início de `js/tinta.js`.
 - **Tinta dos dias:** as cores dos cards e da página de cada dia ficam em `TINTAS`, no início de `js/site.js`. A velocidade fica no início de `js/cards.js`.
 - **Fotos de fundo:** ficam em `img/fundo-*.webp` (as que terminam em `-p` são as do celular, em pé). Ao trocar uma, use o mesmo nome e atualize o autor em `creditosFotos`, porque a licença exige o crédito. A cor da tinta em volta de cada foto está em `data-anel`, no `index.html`.
@@ -15,7 +15,7 @@ Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit 
 - **Fundo do FAQ:** os desenhos ficam em `js/rabiscos.js` (cada um é um traço numa caixa de 64 por 64). As cores são `--faq-fundo` e `--faq-risco`, no topo de `css/estilo.css`.
 - **Links que ainda não existem:** deixe `""`. O botão aparece como "em breve".
 - **Programação definitiva:** troque `provisorio: true` por `false` para tirar o selo "Programação provisória".
-- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos oito arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
+- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos nove arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
 
 ## Estrutura
 
@@ -25,6 +25,7 @@ css/estilo.css      visual (cores no topo do arquivo)
 js/site.js          hero rotativo, calendário, página do dia, menu e sumário
 js/cards.js         tinta que enche os cards do calendário e o topo de cada dia (WebGL2)
 js/fotos.js         fotos de fundo que a tinta revela ao rolar (WebGL2)
+js/kit.js           painéis do kit bixo que se abrem
 js/mapa.js          mapa do campus atrás do calendário e o circular com as paradas
 js/rabiscos.js      rabiscos do fundo do FAQ, que ganham cor perto do mouse
 js/tinta.js         tinta da abertura: pincel, respingos e troca de slide (WebGL2)

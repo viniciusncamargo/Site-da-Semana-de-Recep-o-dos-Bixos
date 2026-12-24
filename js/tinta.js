@@ -7,6 +7,7 @@
 window.TintaGL = (() => {
   "use strict";
   const MARGEM = 36;         // folga em volta da textura, para o contorno não ser cortado na beirada
+  const POR_CAMADA = 48;     // filetes de tinta em cada camada da cortina
   const COMUM = `#version 300 es
   precision highp float;
   uniform vec2 tam;        // tamanho da tela de pintura, em px de CSS
@@ -41,7 +42,31 @@ window.TintaGL = (() => {
     }
     return d;
   }
-  float bordaFinal(vec2 p){ return gotas(p, piso - 6., 74., 46., 3.); }
+  // Cortina de tinta escorrendo, para as trocas de tela. Devolve a distância (negativa = dentro) e o rumo dela, para a luz.
+  // Cada filete faz um caminho torto, engrossa por onde já passou e gruda nos vizinhos. Quem os move é a função cortina, abaixo.
+  uniform vec4 filetes[FILETES];   // x, ponta, raio e até onde já está todo coberto atrás dele
+  uniform vec4 faixa[3];           // por camada: largura da célula, quanto o filete abre, e o trecho em que há borda
+  vec3 escorre(vec2 p, int camada){
+    vec4 fx = faixa[camada];
+    if (p.y < fx.z) return vec3(-99., 0., 1.);
+    if (p.y > fx.w) return vec3(99., 0., 1.);
+    float s = p.x / fx.x, c = floor(s), f = s - c, k = fx.x * .26;
+    int n = camada * POR_CAMADA + int(c) + 1;
+    float y0 = filetes[n].w, y1 = filetes[n + 1].w;
+    vec3 d = vec3(p.y - mix(y0, y1, f * f * (3. - 2. * f)), (y0 - y1) * 6. * f * (1. - f) / fx.x, 1.);
+    d /= length(d.yz);
+    if (d.x < -40.) return d;
+    for (int i = -1; i <= 1; i++) {
+      vec4 g = filetes[n + i];
+      float atras = g.y - p.y, meia = g.z * mix(1., .56, smoothstep(g.z, g.z * 5., atras)) + max(0., atras - g.z * 4.) * fx.y;
+      vec2 q = vec2(p.x - g.x - sin(p.y * .015 + g.x) * g.z * .6, max(0., g.z - atras));
+      float l = max(length(q), .001), e = l - meia, h = max(k - abs(d.x - e), 0.) / k;
+      d = vec3(min(d.x, e) - h * h * k * .25, mix(d.yz, q / l, d.x < e ? h * .5 : 1. - h * .5));
+    }
+    return d;
+  }
+  uniform float cresce;    // quanto as gotas da borda já escorreram para fora da abertura (0 a 1)
+  float bordaFinal(vec2 p){ return gotas(p, piso + 12. - 18. * cresce, 74., 60. * cresce - 14., 3.); }
   // Longe do fim da abertura não há borda: evita a conta em quase toda a tela.
   bool longeDaBorda(vec2 p){ return p.y < piso - 70.; }
   vec2 rumoBorda(vec2 p){ return vec2(bordaFinal(p + vec2(1,0)) - bordaFinal(p - vec2(1,0)), bordaFinal(p + vec2(0,1)) - bordaFinal(p - vec2(0,1))) * .5; }
@@ -54,7 +79,29 @@ window.TintaGL = (() => {
     c = mix(c, vec3(1.), clamp(dif * .45, 0., .4));
     float esp = max(pow(max(dot(n, meio), 0.), 60.) - pow(meio.z, 60.), 0.);
     return mix(c, vec3(1.), esp * .6 * forca);
-  }`;
+  }`.replace("FILETES", String(POR_CAMADA * 3)).replace("POR_CAMADA", String(POR_CAMADA));
+
+  // Posição dos filetes em cada camada. t vai de 0 a 1; alto é até onde a tinta desce.
+  const acaso = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const cortina = (largura, alto, camadas) => {
+    const filetes = new Float32Array(POR_CAMADA * 12), faixa = new Float32Array(12);
+    camadas.forEach(({ t, celula, semente }, k) => {
+      const cel = Math.max(celula, largura / (POR_CAMADA - 4));
+      let cima = Infinity, baixo = -Infinity;
+      for (let i = 0; i < POR_CAMADA; i++) {
+        const n = i + semente * 100, a = acaso(n), b = acaso(n + .37), raio = cel * (.085 + .115 * b * b);
+        const dura = .88 - .34 * b;   // gota pesada desce mais rápido
+        let u = Math.min(1, Math.max(0, (t - (1 - dura) * a) / dura));
+        u += .14 * Math.sin(u * 15 + a * 6.28) * u * (1 - u);   // e aos trancos: segura, junta e solta
+        const ponta = (alto + raio * 3 + 40) * u ** 1.3 - raio * 1.4;
+        const coberto = (alto + cel * 1.8) * t ** (1.6 + .6 * acaso(n + .71)) - cel * (.5 + .8 * acaso(n + .13));
+        filetes.set([(i - .5 + (acaso(n + .59) - .5) * .5) * cel, ponta, raio, coberto], (k * POR_CAMADA + i) * 4);
+        cima = Math.min(cima, coberto); baixo = Math.max(baixo, ponta, coberto);
+      }
+      faixa.set([cel, cel * .85 / alto, cima - 40, baixo + 40], k * 4);
+    });
+    return { filetes, faixa };
+  };
 
   const V_TELA = `#version 300 es
   in vec2 q; void main(){ gl_Position = vec4(q, 0., 1.); }`;
@@ -96,14 +143,14 @@ window.TintaGL = (() => {
     gl.enableVertexAttribArray(prog.a("q")); gl.vertexAttribPointer(prog.a("q"), 2, gl.FLOAT, false, 0, 0);
     return vao;
   };
-  return { MARGEM, COMUM, V_TELA, V_GOTA, F_GOTA, rgb, programa, quadro };
+  return { MARGEM, COMUM, V_TELA, V_GOTA, F_GOTA, rgb, programa, quadro, cortina };
 })();
 
 /* ---------- Abertura ---------- */
 window.criarTinta = (hero, opcoes) => {
   "use strict";
   const { calmo } = opcoes;
-  const { MARGEM, COMUM, V_TELA, V_GOTA, F_GOTA, rgb, programa, quadro } = window.TintaGL;
+  const { MARGEM, COMUM, V_TELA, V_GOTA, F_GOTA, rgb, programa, quadro, cortina } = window.TintaGL;
 
   /* ---------- Ajustes ---------- */
   const PAPEL = "#fbfbfe";
@@ -112,7 +159,7 @@ window.criarTinta = (hero, opcoes) => {
     { fundo: "#ffd84d", borda: 1, cores: ["#ffffff", "#ff7352", "#b59dff", "#5f90ff"] },
   ];
   const SOBRA = 84;          // quanto a tinta escorre abaixo da abertura, em px
-  const ONDA_MS = 1500;      // duração da onda que troca de slide
+  const ONDA_MS = 1900;      // duração da tinta escorrendo que troca de slide
   const VIDA = 3400;         // tempo até a pincelada do mouse secar e sumir
   const MAX = 1500;          // máximo de gotas ao mesmo tempo
 
@@ -173,27 +220,20 @@ window.criarTinta = (hero, opcoes) => {
   }`.replaceAll("MARGEM", MARGEM.toFixed(1));
 
   const F_ONDA = COMUM + `
-  uniform vec3 camadas[3]; uniform float p01; uniform float escala; uniform float temBorda;
-  float frente(vec2 p, float i){
-    float t = clamp(p01 * 1.34 - i * .17, 0., 1.);
-    float y = mix(-240., piso + SOBRA_PX + 40., min(1., t * t * (2.6 - 1.45 * t)));
-    float vivo = sin(t * 3.14159);
-    return gotas(p, y, mix(96., 128., i * .5), 60. + 210. * vivo, 11. + i * 17.);
-  }
+  uniform vec3 camadas[3]; uniform float escala; uniform float temBorda;
   void main(){
     vec2 p = vec2(gl_FragCoord.x, tam.y * escala - gl_FragCoord.y) / escala;
-    float aa = .75 / escala, d3[3];
+    float aa = .75 / escala; vec3 d3[3];
     // Começa pela camada mais alta que já cobre o ponto por inteiro
     int k0 = 0; vec4 o = vec4(0.);
-    for (int k = 2; k >= 0; k--) { d3[k] = frente(p, float(k)); if (d3[k] < -18.) { o = vec4(camadas[k], 1.); k0 = k + 1; break; } }
+    for (int k = 2; k >= 0; k--) { d3[k] = escorre(p, k); if (d3[k].x < -18.) { o = vec4(camadas[k], 1.); k0 = k + 1; break; } }
     for (int k = k0; k < 3; k++) {
-      float i = float(k), d = d3[k];
+      float d = d3[k].x;
       if (d > 22.) continue;
-      vec2 g = vec2(frente(p + vec2(1,0), i) - frente(p - vec2(1,0), i), frente(p + vec2(0,1), i) - frente(p - vec2(0,1), i)) * .5;
       float a = smoothstep(aa, -aa, d);
       float sombra = .16 * (1. - smoothstep(0., 20., d)) * (1. - a);
       o = vec4(o.rgb * (1. - sombra), o.a + sombra * (1. - o.a));
-      vec3 c = ilumina(camadas[k], g * (1. - smoothstep(0., 17., -d)) * .95, 1.);
+      vec3 c = ilumina(camadas[k], d3[k].yz * (1. - smoothstep(0., 17., -d)) * .95, 1.);
       o = mix(o, vec4(c, 1.), a);
     }
     // A mesma borda do fim da abertura, para a troca não dar salto
@@ -203,7 +243,7 @@ window.criarTinta = (hero, opcoes) => {
       o *= smoothstep(aa, -aa, fim);
     }
     saida = o;
-  }`.replace("SOBRA_PX", SOBRA.toFixed(1));
+  }`;
 
   /* ---------- WebGL ---------- */
   const OPC = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false };
@@ -353,16 +393,16 @@ window.criarTinta = (hero, opcoes) => {
     if (d < .4) return;
     pincel.vel += (d / dt - pincel.vel) * .18;
     empurrar(nx, ny, dx / dt * .16, dy / dt * .16, 120);
-    const r = Math.max(9, 25 - pincel.vel * .007) * (L < 760 ? .8 : 1), passo = r * .5, nxu = -dy / d, nyu = dx / d;
+    const r = Math.max(7.5, 20 - pincel.vel * .0056) * (L < 760 ? .8 : 1), passo = r * .5, nxu = -dy / d, nyu = dx / d;
     let s = pincel.sobra;
     for (; s < d; s += passo) {
       const x = pincel.x + dx * s / d, y = pincel.y + dy * s / d;
       const peso = passo / (1.067 * r / .66);
       solta({ x, y, r: r / .66, c: cor, peso, entra: 130 });
       solta({ x: x + nxu * r * .95, y: y + nyu * r * .95, r: r * .42 / .66, c: (cor + 1) % 4, peso: passo / (1.067 * r * .42 / .66), entra: 130, vida: VIDA * .85 });
-      if (Math.random() < .05) escorrer(x, y + r * .4, 4 + Math.random() * 3, cor, 40 + Math.random() * 90);
+      if (Math.random() < .05) escorrer(x, y + r * .4, 3.4 + Math.random() * 2.4, cor, 40 + Math.random() * 90);
       if (pincel.vel > 900 && Math.random() < .16) {
-        const g = 2.5 + Math.random() * 5, lado = Math.random() > .5 ? 1 : -1;
+        const g = 2.2 + Math.random() * 4, lado = Math.random() > .5 ? 1 : -1;
         solta({ x, y, r: g / .707, c: cor, vx: dx / dt * .25 + nxu * lado * 260, vy: dy / dt * .25 + nyu * lado * 260, atrito: 6, vida: VIDA * .8 });
       }
     }
@@ -395,6 +435,8 @@ window.criarTinta = (hero, opcoes) => {
     }
     soltas = soltas.filter((g) => agora - g.nasce < g.vida);
   };
+  let cresce = 1;   // gotas da borda de baixo: escorrem para fora da abertura quando a tinta chega lá
+  const suave = (v) => v * v * (3 - 2 * v);
   const desenhar = () => {
     let n = 0;
     const por = (x, y, r, w, c) => { if (n >= MAX || r <= 0) return; const o = n++ * 5; dados[o] = x; dados[o + 1] = y; dados[o + 2] = r; dados[o + 3] = w; dados[o + 4] = c; };
@@ -419,7 +461,7 @@ window.criarTinta = (hero, opcoes) => {
     const u = pBase.u;
     // Sem borda escorrendo, as manchas podem passar do fim da abertura. Quando a onda vem, o limite volta ao lugar.
     const folga = S.borda ? 0 : (SOBRA + 30) * (1 - Math.min(1, (ondaAtual?.p || 0) * 1.6));
-    gl.uniform2f(u.tam, L, A); gl.uniform1f(u.piso, H + folga); gl.uniform1f(u.tempo, t); gl.uniform1f(u.escala, escala); gl.uniform1f(u.temBorda, S.borda);
+    gl.uniform2f(u.tam, L, A); gl.uniform1f(u.piso, H + folga); gl.uniform1f(u.tempo, t); gl.uniform1f(u.escala, escala); gl.uniform1f(u.temBorda, S.borda); gl.uniform1f(u.cresce, suave(cresce));
     gl.uniform3fv(u.cores, S.cores.flatMap(rgb)); gl.uniform3fv(u.fundo, rgb(S.fundo));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
@@ -430,8 +472,11 @@ window.criarTinta = (hero, opcoes) => {
     glo.viewport(0, 0, onda.width, onda.height); glo.clearColor(0, 0, 0, 0); glo.clear(glo.COLOR_BUFFER_BIT);
     glo.useProgram(pOnda.p); glo.bindVertexArray(vaoOnda);
     const u = pOnda.u;
-    glo.uniform2f(u.tam, L, A); glo.uniform1f(u.piso, H); glo.uniform1f(u.escala, escala); glo.uniform1f(u.p01, o.p);
-    glo.uniform1f(u.temBorda, S.borda); if (u.tempo) glo.uniform1f(u.tempo, 0);
+    glo.uniform2f(u.tam, L, A); glo.uniform1f(u.piso, H); glo.uniform1f(u.escala, escala);
+    const larga = Math.min(1, Math.max(.68, L / 640));
+    const c = cortina(L, H + SOBRA, [0, 1, 2].map((k) => ({ t: Math.min(1, Math.max(0, o.p * 1.36 - k * .18)), celula: (92 + 13 * k) * larga, semente: 1 + k })));
+    glo.uniform4fv(u.filetes, c.filetes); glo.uniform4fv(u.faixa, c.faixa);
+    glo.uniform1f(u.temBorda, S.borda); glo.uniform1f(u.cresce, suave(cresce)); if (u.tempo) glo.uniform1f(u.tempo, 0);
     glo.uniform3fv(u.camadas, [de.cores[o.para ? 1 : 3], S.cores[2], S.fundo].flatMap(rgb));
     glo.drawArrays(glo.TRIANGLE_STRIP, 0, 4);
     if (o.p < 1) return;
@@ -448,9 +493,10 @@ window.criarTinta = (hero, opcoes) => {
     // Computador lento: diminui a resolução da tinta em vez de travar.
     lentos = dt > .042 ? lentos + 1 : Math.max(0, lentos - .5);
     if (lentos > 24 && teto > .7) { teto = Math.max(.7, Math.min(teto, escala) * .75); lentos = 0; medir(); }
+    if (cresce < 1 && !(ondaAtual?.p < .35)) cresce = Math.min(1, cresce + dt / 1.7);
     pintar(dt); mexer(dt);
     // Parada (só ondulando) ou sendo coberta pela onda, metade dos quadros basta.
-    const quieta = !soltas.length && !ondaAtual && fixas.every((g) => agora - g.nasce > 600 && !g.vx);
+    const quieta = !soltas.length && !ondaAtual && cresce === 1 && fixas.every((g) => agora - g.nasce > 600 && !g.vx);
     pular = (quieta || !!ondaAtual) && !pular;
     if (!pular) desenhar();
     if (ondaAtual) desenharOnda(Math.min(.15, real));
@@ -479,7 +525,8 @@ window.criarTinta = (hero, opcoes) => {
     // Troca de slide: a onda cobre o texto antigo e só então chama aoCobrir().
     trocar(i, aoCobrir) {
       const para = i % SLIDES.length;
-      if (!viva || calmo()) { slide = para; aoCobrir(); if (viva) parada(); return; }
+      if (!viva || calmo()) { slide = para; cresce = 1; aoCobrir(); if (viva) parada(); return; }
+      if (SLIDES[para].borda && !SLIDES[slide].borda) cresce = 0;
       onda.hidden = false; ondaAtual = { p: 0, para, aoCobrir }; rodar();
     },
   };

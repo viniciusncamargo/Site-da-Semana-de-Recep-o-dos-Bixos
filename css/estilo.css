@@ -307,7 +307,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dia__voltar { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 10px; border-radius: 999px; font-weight: 800; border: 2px solid var(--tinta); }
 .dia__voltar:hover { background: rgba(255,255,255,.35); }
 .dia__navs { display: flex; gap: 8px; }
-.dia__conteudo.entra > * { animation: sobe .6s var(--mola) both; }
+/* No alto do dia, só o texto entra: o fundo já está pintado pela tinta que escorreu */
+.dia__conteudo.entra > *:not(.dia__cab), .dia__conteudo.entra .dia__cab > * { animation: sobe .6s var(--mola) both; }
 .dia__conteudo.entra > *:nth-child(2) { animation-delay: .08s; }
 .dia__conteudo.entra > *:nth-child(3) { animation-delay: .16s; }
 .dia__cab { background: var(--cor); color: var(--tinta); padding: 20px var(--lateral) 56px; display: grid; grid-template-columns: auto 1fr; gap: 12px 36px; align-items: end; }

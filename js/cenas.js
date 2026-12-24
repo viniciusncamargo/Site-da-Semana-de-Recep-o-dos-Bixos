@@ -42,7 +42,7 @@ window.criarCena = (() => {
       let p = forma(`M112 ${b}V28L152 14V${b}Z`, BRANCO) + forma(`M152 ${b}V14L168 24V${b}Z`, AZUL);
       for (let k = 0; k < 9; k++) p += caixa(156.5, 36 + k * 14, 7, 8, k % 4 === 1 ? SOL : MEDIO, 1);
       p += traco(`M121 84q11 -9 22 -4M121 96q11 8 22 -2M124 112v14q8 6 16 -3v-14M121 142q11 -10 22 -5`, CEU, 3.2);
-      p += bola(132, 52, 15, AZUL) + bola(132, 52, 11.5, SOL) + `<g class="cena__ponteiro">${traco("M132 52V44.500", AZUL, 2.6)}</g>` + traco("M132 52L137 55", AZUL, 2.6);
+      p += bola(132, 52, 15, AZUL) + bola(132, 52, 11.5, SOL) + `<g class="cena__ponteiro">${traco("M132 52V44.5", AZUL, 2.6)}</g>` + traco("M132 52L137 55", AZUL, 2.6);
       return [nuvem(24, 74, .9) + nuvem(204, 62, .8), sombra(142, b, 44) + arvore(48, y(48) + 3, 82, AZUL, MEDIO) + arvore(84, y(84) + 3, 52, MEDIO, "#5458c8") + arvore(236, y(236) + 3, 70, AZUL, MEDIO) + p];
     } },
     barraca: { ceu: SOL, longe: "#f2ab00", desenho: (y) => {
@@ -56,17 +56,17 @@ window.criarCena = (() => {
         return t;
       };
       return [`<g class="cena__balanca">${f}</g>`, sombra(145, b, 78) + `<g transform="translate(0 3)">` + barraca(-34, 78, 62, [CEU, BRANCO], AZUL) + barraca(246, 78, 62, [CEU, BRANCO], AZUL) + "</g>"
-        + barraca(84, 122, 84, [AZUL, BRANCO], CEU) + forma(`M145 ${b - 26}l3.400 7.200 7.800 1 -5.700 5.400 1.400 7.800 -6.900 -3.800 -6.900 3.800 1.400 -7.800 -5.700 -5.400 7.800 -1Z`, BRANCO)
-        + caixa(106, b - 45, 12, 10, BRANCO, 2) + traco(`M118 ${b - 43}a3.500 3.500 0 0 1 0 6`, BRANCO, 2) + caixa(166, b - 39, 24, 4, BRANCO, 1) + caixa(169, b - 43, 20, 4, MEL, 1)];
+        + barraca(84, 122, 84, [AZUL, BRANCO], CEU) + forma(`M145 ${b - 26}l3.4 7.2 7.8 1 -5.7 5.4 1.4 7.8 -6.9 -3.8 -6.9 3.8 1.4 -7.8 -5.7 -5.4 7.8 -1Z`, BRANCO)
+        + caixa(106, b - 45, 12, 10, BRANCO, 2) + traco(`M118 ${b - 43}a3.5 3.5 0 0 1 0 6`, BRANCO, 2) + caixa(166, b - 39, 24, 4, BRANCO, 1) + caixa(169, b - 43, 20, 4, MEL, 1)];
     } },
     gol: { ceu: CEU, longe: "#7b89f4", desenho: (y) => {
       const b = y(190) + 1, x0 = 118, x1 = 262, t = b - 86; let rede = "";
-      for (let k = 1; k < 12; k++) rede += `M${x0 + k * 12} ${t}L${x0 + 8 + k * 10.700} ${b}`;
+      for (let k = 1; k < 12; k++) rede += `M${x0 + k * 12} ${t}L${x0 + 8 + k * 10.7} ${b}`;
       for (let k = 1; k < 8; k++) rede += `M${x0 + k} ${t + k * 11}H${x1 - k}`;
       const c = 62, h = y(62) - 14;
       const pent = Array.from({ length: 5 }, (_, k) => [Math.sin(k * 1.2566), -Math.cos(k * 1.2566)]);
-      const bolaGol = `<g class="cena__chute"><g transform="translate(${c} ${h})">${bola(0, 0, 19, AZUL)}${bola(0, 0, 16.500, BRANCO)}${forma("M" + pent.map(([p, q]) => `${(p * 7).toFixed(1)} ${(q * 7).toFixed(1)}`).join("L") + "Z", AZUL)}${traco(pent.map(([p, q]) => `M${(p * 7).toFixed(1)} ${(q * 7).toFixed(1)}L${(p * 13).toFixed(1)} ${(q * 13).toFixed(1)}`).join(""), AZUL, 2.4)}</g></g>`;
-      return [nuvem(56, 66, .8), sombra(c, y(62) + 5, 17) + traco(rede, BRANCO, 1.3, 'opacity=".75"') + traco(`M${x0} ${b}V${t}H${x1}V${b}`, BRANCO, 6.500) + traco(`M84 ${h - 18}Q112 ${h - 62} 158 ${h - 48}`, BRANCO, 3, 'stroke-dasharray=".1 9"') + bolaGol];
+      const bolaGol = `<g class="cena__chute"><g transform="translate(${c} ${h})">${bola(0, 0, 19, AZUL)}${bola(0, 0, 16.5, BRANCO)}${forma("M" + pent.map(([p, q]) => `${(p * 7).toFixed(1)} ${(q * 7).toFixed(1)}`).join("L") + "Z", AZUL)}${traco(pent.map(([p, q]) => `M${(p * 7).toFixed(1)} ${(q * 7).toFixed(1)}L${(p * 13).toFixed(1)} ${(q * 13).toFixed(1)}`).join(""), AZUL, 2.4)}</g></g>`;
+      return [nuvem(56, 66, .8), sombra(c, y(62) + 5, 17) + traco(rede, BRANCO, 1.3, 'opacity=".75"') + traco(`M${x0} ${b}V${t}H${x1}V${b}`, BRANCO, 6.5) + traco(`M84 ${h - 18}Q112 ${h - 62} 158 ${h - 48}`, BRANCO, 3, 'stroke-dasharray=".1 9"') + bolaGol];
     } },
     foguete: { ceu: CLARO, longe: "#b4bdff", desenho: (y) => {
       const b = y(145) + 1; let torre = caixa(188, b - 112, 5, 112, AZUL) + caixa(206, b - 112, 5, 112, AZUL), x = "";
@@ -75,7 +75,7 @@ window.criarCena = (() => {
       const f = `<g class="cena__decola"><path class="cena__fogo" d="M133 ${b - 16}q12 46 12 46q0 0 12 -46Z" fill="${SOL}"/>`
         + forma(`M124 ${b - 52}l-17 26v16l22 -12Z`, AZUL) + forma(`M166 ${b - 52}l17 26v16l-22 -12Z`, NOITE)
         + forma(`M145 ${b - 138}C167 ${b - 116} 171 ${b - 66} 164 ${b - 16}H126C119 ${b - 66} 123 ${b - 116} 145 ${b - 138}Z`, BRANCO) + forma(`M145 ${b - 138}C167 ${b - 116} 171 ${b - 66} 164 ${b - 16}H152C160 ${b - 70} 158 ${b - 112} 145 ${b - 138}Z`, "#dfe3ff")
-        + forma(`M145 ${b - 138}C154 ${b - 129} 160 ${b - 116} 163.500 ${b - 101}H126.500C130 ${b - 116} 136 ${b - 129} 145 ${b - 138}Z`, SOL) + bola(145, b - 78, 12, AZUL) + bola(145, b - 78, 7.500, CEU) + caixa(122.500, b - 44, 45, 6, SOL) + caixa(133, b - 16, 24, 6, NOITE, 2) + "</g>";
+        + forma(`M145 ${b - 138}C154 ${b - 129} 160 ${b - 116} 163.5 ${b - 101}H126.5C130 ${b - 116} 136 ${b - 129} 145 ${b - 138}Z`, SOL) + bola(145, b - 78, 12, AZUL) + bola(145, b - 78, 7.5, CEU) + caixa(122.5, b - 44, 45, 6, SOL) + caixa(133, b - 16, 24, 6, NOITE, 2) + "</g>";
       const fumo = [[104, 9], [120, 14], [141, 11], [160, 15], [182, 9]].map(([c, r]) => bola(c, b + 2, r, BRANCO)).join("");
       return [nuvem(28, 72, .95) + nuvem(232, 86, .7) + torre + f + fumo, ""];
     } },
@@ -88,18 +88,18 @@ window.criarCena = (() => {
     masp: { ceu: AZUL, longe: "#1e1e74", desenho: (y) => {
       const b = y(145) + 3;
       let s = [[24, 64], [96, 52], [112, 34], [166, 30], [244, 66], [262, 58], [128, 62]].map(([x, h], k) => bola(x, h, k % 3 ? 1.2 : 1.9, BRANCO)).join("") + bola(196, 62, 17, CREME) + bola(204, 56, 15, AZUL);
-      const janelas = (x, h, cols, lin, sem) => { let j = ["", ""]; for (let i = 0; i < cols; i++) for (let k = 0; k < lin; k++) { const n = (i * 7 + k * 5 + sem) % 5; if (n < 3) j[n ? 0 : 1] += caixa(x + i * 9, h + k * 12, 4.500, 6.500, n === 1 ? MEL : SOL, .8); } return j[0] + `<g class="cena__acende">${j[1]}</g>`; };
+      const janelas = (x, h, cols, lin, sem) => { let j = ["", ""]; for (let i = 0; i < cols; i++) for (let k = 0; k < lin; k++) { const n = (i * 7 + k * 5 + sem) % 5; if (n < 3) j[n ? 0 : 1] += caixa(x + i * 9, h + k * 12, 4.5, 6.5, n === 1 ? MEL : SOL, .8); } return j[0] + `<g class="cena__acende">${j[1]}</g>`; };
       const predio = (x, l, a, cor, sem) => caixa(x, 190 - a, l, a, cor) + janelas(x + 5, 190 - a + 8, Math.floor((l - 5) / 9), Math.floor((a - 40) / 12), sem);
       s += predio(-4, 32, 92, MEDIO, 1) + predio(222, 32, 100, "#2a2a86", 2) + predio(258, 36, 78, MEDIO, 4) + predio(86, 30, 78, "#2a2a86", 3);
-      s += caixa(36, 98, 40, 92, CEU) + caixa(43, 82, 26, 18, CEU) + caixa(50, 69, 12, 15, CEU) + traco("M56 69V51", CEU, 2.4) + forma("M56 50h14l-3 4 3 4h-14Z", SOL) + janelas(42, 106, 4, 5, 2).replaceAll(MEL, AZUL).replaceAll(SOL, AZUL);
-      const p = sombra(150, b, 88) + caixa(84, b - 50, 132, 32, BRANCO) + Array.from({ length: 9 }, (_, k) => caixa(89 + k * 13.800, b - 45, 11, 22, k % 4 === 2 ? MEL : CEU, 1)).join("") + caixa(78, b - 58, 144, 9, SOL) + caixa(78, b - 58, 10, 60, SOL) + caixa(212, b - 58, 10, 60, SOL) + caixa(84, b - 20, 132, 4, NOITE);
+      s += caixa(36, 112, 40, 78, CEU) + caixa(43, 99, 26, 14, CEU) + caixa(50, 88, 12, 12, CEU) + traco("M56 88V71", CEU, 2.4) + forma("M56 70h13l-3 4 3 4h-13Z", SOL) + janelas(42, 119, 4, 4, 2).replaceAll(MEL, AZUL).replaceAll(SOL, AZUL);
+      const p = sombra(150, b, 88) + caixa(84, b - 50, 132, 32, BRANCO) + Array.from({ length: 9 }, (_, k) => caixa(89 + k * 13.8, b - 45, 11, 22, k % 4 === 2 ? MEL : CEU, 1)).join("") + caixa(78, b - 58, 144, 9, SOL) + caixa(78, b - 58, 10, 60, SOL) + caixa(212, b - 58, 10, 60, SOL) + caixa(84, b - 20, 132, 4, NOITE);
       return [s, p];
     } },
     livro: { ceu: MEL, longe: "#ffcb45", desenho: (y) => {
       const b = y(145) + 6; let raios = "";
-      for (let k = 0; k < 9; k++) { const a = Math.PI * (1 + (k + .5) / 9), [c, s] = [Math.cos(a), Math.sin(a)]; raios += `M${(145 + c * 56).toFixed(1)} ${(b - 40 + s * 56).toFixed(1)}L${(145 + c * 70).toFixed(1)} ${(b - 40 + s * 70).toFixed(1)}`; }
-      const folha = (m) => `<g transform="translate(145 ${b}) scale(${m} 1)">` + forma("M0 -4C24 -20 60 -20 94 -10V-52C60 -62 24 -60 0 -42Z", m > 0 ? "#eceeff" : BRANCO) + traco("M18 -38Q46 -48 78 -42M18 -28Q46 -38 78 -32M18 -18Q46 -28 60 -26", CEU, 3) + "</g>";
-      return [`<g class="cena__sobe">${traco(raios, SOL, 6)}${bola(145, b - 40, 44, SOL)}</g>`, sombra(145, b + 4, 100) + forma(`M145 ${b + 4}C116 ${b - 10} 84 ${b - 8} 44 ${b}V${b - 46}H246V${b}C206 ${b - 8} 174 ${b - 10} 145 ${b + 4}Z`, AZUL) + folha(-1) + folha(1) + traco(`M145 ${b - 42}V${b - 4}`, CLARO, 2)];
+      for (let k = 0; k < 9; k++) { const a = Math.PI * (1 + (k + .5) / 9), [c, s] = [Math.cos(a), Math.sin(a)]; raios += `M${(145 + c * 56).toFixed(1)} ${(b - 46 + s * 56).toFixed(1)}L${(145 + c * 70).toFixed(1)} ${(b - 46 + s * 70).toFixed(1)}`; }
+      const folha = (m) => `<g transform="translate(145 ${b}) scale(${m} 1)">` + forma("M0 -3C24 -15 60 -14 94 -7V-52C60 -62 24 -60 0 -42Z", m > 0 ? "#eceeff" : BRANCO) + traco("M18 -38Q46 -48 78 -42M18 -28Q46 -38 78 -32M18 -18Q46 -28 60 -26", CEU, 3) + "</g>";
+      return [`<g class="cena__sobe">${traco(raios, SOL, 6)}${bola(145, b - 46, 44, SOL)}</g>`, sombra(145, b + 4, 100) + forma(`M145 ${b + 4}C116 ${b - 3} 84 ${b - 2} 44 ${b + 1}V${b - 46}H246V${b + 1}C206 ${b - 2} 174 ${b - 3} 145 ${b + 4}Z`, AZUL) + folha(-1) + folha(1) + traco(`M145 ${b - 42}V${b - 4}`, CLARO, 2)];
     } },
   };
 

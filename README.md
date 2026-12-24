@@ -12,9 +12,10 @@ Quase tudo fica em **`dados/recepcao.js`**: datas, eventos, textos do hero, kit 
 - **Tinta dos dias:** as cores dos cards e da página de cada dia ficam em `TINTAS`, no início de `js/site.js`. A velocidade fica no início de `js/cards.js`.
 - **Fotos de fundo:** ficam em `img/fundo-*.webp` (as que terminam em `-p` são as do celular, em pé). Ao trocar uma, use o mesmo nome e atualize o autor em `creditosFotos`, porque a licença exige o crédito. A cor da tinta em volta de cada foto está em `data-anel`, no `index.html`.
 - **Mapa do calendário:** `img/mapa-campus.svg` foi desenhado com dados reais do OpenStreetMap, e a licença (ODbL) exige o crédito que aparece no rodapé. As paradas do circular saem sozinhas da lista de dias. A velocidade dele fica no início de `js/mapa.js`.
+- **Fundo do FAQ:** os desenhos ficam em `js/rabiscos.js` (cada um é um traço numa caixa de 64 por 64). As cores são `--faq-fundo` e `--faq-risco`, no topo de `css/estilo.css`.
 - **Links que ainda não existem:** deixe `""`. O botão aparece como "em breve".
 - **Programação definitiva:** troque `provisorio: true` por `false` para tirar o selo "Programação provisória".
-- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos sete arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
+- **Antes de publicar uma mudança:** aumente o número depois de `?v=` nos oito arquivos citados no `index.html`, para o navegador não usar uma versão antiga guardada.
 
 ## Estrutura
 
@@ -25,6 +26,7 @@ js/site.js          hero rotativo, calendário, página do dia, menu e sumário
 js/cards.js         tinta que enche os cards do calendário e o topo de cada dia (WebGL2)
 js/fotos.js         fotos de fundo que a tinta revela ao rolar (WebGL2)
 js/mapa.js          mapa do campus atrás do calendário e o circular com as paradas
+js/rabiscos.js      rabiscos do fundo do FAQ, que ganham cor perto do mouse
 js/tinta.js         tinta da abertura: pincel, respingos e troca de slide (WebGL2)
 dados/recepcao.js   todo o conteúdo editável
 img/                logo, favicon, rato e fotos

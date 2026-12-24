@@ -376,8 +376,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .kit .botao, .kit .botao[aria-disabled="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 .kit .botao:hover { box-shadow: 0 4px 0 rgba(18,23,53,.35); }
 
-/* Painéis (js/kit.js). --abre: quantas vezes o aberto é mais largo que os outros. */
-.paineis { --abre: 3; --vao: 12px; --aberto: calc((100cqw - (var(--n) - 1) * var(--vao)) * var(--abre) / (var(--n) - 1 + var(--abre))); container-type: inline-size; display: flex; gap: var(--vao); height: clamp(330px, 48vh, 430px); }
+/* Painéis (js/kit.js). --abre: quantas vezes o aberto é mais largo que os outros. --aberto: essa largura já pronta (4px são as bordas). */
+.paineis { --abre: 3; --vao: 12px; --aberto: calc((100cqw - (var(--n) - 1) * var(--vao) - var(--n) * 4px) * var(--abre) / (var(--n) - 1 + var(--abre)) + 4px); container-type: inline-size; display: flex; gap: var(--vao); height: clamp(330px, 48vh, 430px); }
 .painel { position: relative; flex: 1 1 0; border: 2px solid var(--tinta); border-radius: 22px; overflow: hidden; background: var(--cor); transition: flex-grow .7s var(--mola), height .6s var(--mola); }
 .painel.aberto { flex-grow: var(--abre); }
 .painel__botao { position: absolute; inset: 0; width: 100%; border-radius: 20px; }

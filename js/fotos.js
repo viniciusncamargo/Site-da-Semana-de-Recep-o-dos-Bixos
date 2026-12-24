@@ -9,7 +9,7 @@ window.criarFotos = (opcoes) => {
 
   const DES = 520, GRADE = 260;   // lado do desenho da mancha e da textura que o guarda
   const PARALAXE = .16;       // quanto a foto fica para trás em relação à página (0 = presa)
-  const ANEIS = { sol: ["#5f90ff", "#ff7352"], claro: ["#ff7352", "#b59dff"], noite: ["#5f90ff", "#ffcb3a"] };
+  const ANEIS = { sol: ["#8d9bff", "#fff0c7"], claro: ["#ffb800", "#c9d0ff"], noite: ["#8d9bff", "#ffb800"] };
 
   const F_FOTO = COMUM + `
   uniform sampler2D mapa; uniform vec2 centro; uniform float zoom, escala, semente; uniform vec3 capa, anel1, anel2;

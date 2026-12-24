@@ -4,6 +4,7 @@
 
   - Fotos: coloque o arquivo em img/ e escreva o caminho, ex.: "img/dia-1-2026-a.jpg".
     Enquanto o campo "fotos" de um dia estiver vazio, o site mostra espaços reservados.
+  - cena: a imagem do card de cada dia. As opções são bienio, torre, barraca, gol, foguete, camping, masp e livro.
   - Links que ainda não existem ficam como "" e o botão aparece como "em breve".
   - provisorio: true mostra o aviso "Programação provisória" no calendário.
 */
@@ -36,7 +37,7 @@ window.RECEPCAO = {
 
   dias: [
     {
-      data: "2027-02-22", tema: "Chegada",
+      data: "2027-02-22", tema: "Chegada", cena: "bienio",
       resumo: "Recepção no Biênio, boas-vindas e o primeiro tour pela Poli.",
       intro: "O primeiro dia é para chegar com calma, encontrar a sua turma e entender onde fica cada coisa. Os veteranos esperam vocês no Biênio desde cedo.",
       fotos: [],
@@ -48,7 +49,7 @@ window.RECEPCAO = {
       ]
     },
     {
-      data: "2027-02-23", tema: "Cidade Universitária",
+      data: "2027-02-23", tema: "Cidade Universitária", cena: "torre",
       resumo: "Conhecer a USP além da Poli: circulares, bandejões e o CEPE.",
       intro: "A Poli fica dentro de uma cidade. Hoje vocês aprendem a se virar nela: ônibus circular, bandejões, bibliotecas e o centro esportivo.",
       fotos: [],
@@ -59,7 +60,7 @@ window.RECEPCAO = {
       ]
     },
     {
-      data: "2027-02-24", tema: "Grêmio e entidades",
+      data: "2027-02-24", tema: "Grêmio e entidades", cena: "barraca",
       resumo: "O Grêmio, os centros acadêmicos e quem faz a Poli acontecer.",
       intro: "A Poli é muito mais do que aula. Hoje os centros acadêmicos e as entidades se apresentam e contam como entrar.",
       fotos: [],
@@ -70,7 +71,7 @@ window.RECEPCAO = {
       ]
     },
     {
-      data: "2027-02-25", tema: "Esportes",
+      data: "2027-02-25", tema: "Esportes", cena: "gol",
       resumo: "A Atlética apresenta as modalidades e os jogos da semana.",
       intro: "Dia de conhecer a Atlética, as modalidades e os treinos. Venha com roupa de esporte: vai ter jogo.",
       fotos: [],
@@ -81,7 +82,7 @@ window.RECEPCAO = {
       ]
     },
     {
-      data: "2027-02-26", tema: "Extensões",
+      data: "2027-02-26", tema: "Extensões", cena: "foguete",
       resumo: "Feira de Extensão: os grupos que constroem carros, foguetes e robôs.",
       intro: "Sexta é o dia das extensões. Mais de cinquenta grupos mostram o que fazem: competições, projetos sociais, pesquisa e tecnologia, e como entrar no processo seletivo.",
       fotos: [],
@@ -92,7 +93,7 @@ window.RECEPCAO = {
       ]
     },
     {
-      data: "2027-02-27", tema: "Fora da Poli",
+      data: "2027-02-27", tema: "Fora da Poli", cena: "camping",
       resumo: "Integração fora do campus, com bixos e veteranos de todos os cursos.",
       intro: "No sábado a recepção sai da Poli. Um dia inteiro de integração para conhecer gente de todos os cursos.",
       fotos: [],
@@ -101,7 +102,7 @@ window.RECEPCAO = {
       ]
     },
     {
-      data: "2027-02-28", tema: "Rolê por São Paulo",
+      data: "2027-02-28", tema: "Rolê por São Paulo", cena: "masp",
       resumo: "Um passeio leve pela cidade para quem chegou agora.",
       intro: "Muita gente acabou de se mudar para São Paulo. O domingo é para conhecer a cidade com calma, junto com os veteranos.",
       fotos: [],
@@ -110,7 +111,7 @@ window.RECEPCAO = {
       ]
     },
     {
-      data: "2027-03-01", tema: "Primeiro dia de aula",
+      data: "2027-03-01", tema: "Primeiro dia de aula", cena: "livro",
       resumo: "Começo das aulas e o encerramento da semana de recepção.",
       intro: "Começam as aulas. Os veteranos ajudam a achar as salas e, no fim do dia, a semana termina com todo mundo junto.",
       fotos: [],

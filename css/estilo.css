@@ -199,6 +199,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .hero.sem-tinta[data-ativo="1"] { background-color: var(--sol); }
 .hero.sem-tinta :is(.hero__tinta, .hero__onda) { display: none; }
+.hero.sem-tinta:not([data-ativo="1"])::after {
+  content: "POLI\A USP" / ""; position: absolute; z-index: -1; left: 88%; top: 30%; translate: -50% -50%; rotate: -5deg;
+  color: var(--sol); font: 800 6.4vw/.88 var(--fonte-titulo); text-align: center; white-space: pre;
+}
 
 /* ---------- Seções ---------- */
 .secao { padding: var(--bloco) 0; }
@@ -563,8 +567,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-width: 640px) {
   body { font-size: 16px; }
   .topo__marca span { white-space: normal; font-size: .9rem; }
-  .slide { justify-content: flex-end; }
-  .slide h1, .slide .h1 { font-size: clamp(2.9rem, min(15.5vw, 9.6svh), 5rem); }
+  .slide { justify-content: flex-end; padding-top: 112px; }   /* sobra lugar para a mancha com o nome, mesmo em celular baixo */
+  .slide h1, .slide .h1 { font-size: clamp(2.6rem, min(14.9vw, 9.6svh), 5rem); }
   .secao__topo { flex-direction: column; align-items: flex-start; }
   .cal__setas .seta { display: none; }
   .card { width: min(78vw, 320px); --cena: 176px; }

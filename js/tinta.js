@@ -159,6 +159,7 @@ window.criarTinta = (hero, opcoes) => {
     { fundo: PAPEL, borda: 0, cores: ["#ffd970", "#ffb800", "#8d9bff", "#14145c"] },
     { fundo: "#ffb800", borda: 1, cores: ["#ffffff", "#8d9bff", "#fff0c7", "#14145c"] },
   ];
+  const ESCRITA = [760, 2500];   // quando o dedo começa a escrever "POLI USP" e quanto tempo leva, em ms
   const SOBRA = 84;          // quanto a tinta escorre abaixo da abertura, em px
   const ONDA_MS = 1900;      // duração da tinta escorrendo que troca de slide
   const CLARAS = 3;          // quantas cores de cada slide a tinta do mouse usa
@@ -171,7 +172,10 @@ window.criarTinta = (hero, opcoes) => {
   /* ---------- Sombreadores ---------- */
   const F_BASE = COMUM + `
   uniform sampler2D campo; uniform vec3 cores[4]; uniform vec3 fundo; uniform float temBorda; uniform float escala;
+  uniform sampler2D letras; uniform vec4 quadroLetras; uniform vec4 lugar; uniform float avanco;   // lugar: centro, tamanho e nível da textura
   const float T = .25;
+  vec4 letra(vec2 l){ return textureLod(letras, (l - quadroLetras.xy) / quadroLetras.zw, lugar.w); }   // altura, cobertura, quando foi escrita e sulco do dedo
+  float escrita(vec4 l){ return l.y * smoothstep(0., .006, avanco - l.z); }
   vec4 ler(vec2 p){ return texture(campo, (vec2(p.x, tam.y - p.y) + MARGEM) / (tam + 2. * MARGEM)); }
   float relevo(vec4 f){ float s = f.x + f.y + f.z + f.w; return smoothstep(T - .02, T + .5, s); }
   void main(){
@@ -196,6 +200,7 @@ window.criarTinta = (hero, opcoes) => {
     float sombra = .10 * smoothstep(T - .1, T + .12, fs.x + fs.y + fs.z + fs.w);
     cor *= 1. - sombra;
 
+    float claro = 0.;   // quanto há de tinta clara, que passa por cima das letras
     float larg = max(fwidth(s), .002);
     float dentro = smoothstep(T - larg * .7, T + larg * .7, s);
     if (dentro > 0.) {
@@ -206,7 +211,9 @@ window.criarTinta = (hero, opcoes) => {
         if (k > m1) { m2 = m1; i2 = i1; m1 = k; i1 = i; } else if (k > m2) { m2 = k; i2 = i; }
       }
       float dif = m1 - m2, ld = max(fwidth(dif), .003);
-      vec3 tinta = mix(cores[i2], cores[i1], clamp(.5 + dif / (ld * 2.), .5, 1.));
+      float vence = clamp(.5 + dif / (ld * 2.), .5, 1.);
+      vec3 tinta = mix(cores[i2], cores[i1], vence);
+      claro = dentro * (i1 == 3 ? 1. - vence : vence);
       const float e = 2.5;
       vec4 fx1 = ler(q + vec2(e,0)), fx0 = ler(q - vec2(e,0)), fy1 = ler(q + vec2(0,e)), fy0 = ler(q - vec2(0,e));
       vec2 g = vec2(relevo(fx1) - relevo(fx0), relevo(fy1) - relevo(fy0)) * 4.6;
@@ -215,6 +222,14 @@ window.criarTinta = (hero, opcoes) => {
       tinta = ilumina(tinta, g, 1.) * (1. - .07 * vinco);
       cor = mix(cor, tinta, dentro);
       if (rampa > 0.) cor = mix(cor, ilumina(cor, gb * rampa * .8, 1.), dentro * (1. - temBorda));
+    }
+    // O nome escrito com o dedo (js/letras.js), com a mesma luz da tinta
+    vec2 l = (p + w * 2.5 - lugar.xy) / lugar.z, dl = abs(l - quadroLetras.xy - quadroLetras.zw * .5) - quadroLetras.zw * .5;
+    if (avanco > 0. && max(dl.x, dl.y) < -3.) {
+      vec4 t = letra(l); float e = max(1., 1. / (escala * lugar.z)), nome = escrita(t) * (1. - claro);
+      cor *= 1. - .16 * escrita(letra(l - vec2(1.5, 3.))) * (1. - nome) * dentro * (1. - claro);
+      vec2 g = vec2(letra(l + vec2(e,0)).x - letra(l - vec2(e,0)).x, letra(l + vec2(0,e)).x - letra(l - vec2(0,e)).x) / (4. * e);
+      cor = mix(cor, ilumina(cores[1] * clamp(1. + t.w * .045, .88, 1.), g, 1.), nome); dentro += nome * (1. - dentro);
     }
     float a = smoothstep(aa, -aa, db) * smoothstep(0., 18., tam.y - p.y);
     // Sem borda, o papel é a própria página: só a tinta e a sombra são opacas, para não tapar o texto logo abaixo.
@@ -293,17 +308,20 @@ window.criarTinta = (hero, opcoes) => {
   /* ---------- Gotas ---------- */
   // Fixas: fazem o desenho de cada slide e voltam ao lugar. Soltas: pinceladas e respingos, que secam e somem.
   let fixas = [], soltas = [], slide = 0, agora = 0, nascimento = 0;
+  let nome = null, mancha = null;   // o desenho das letras e a mancha em que elas são escritas: { x, y, k, desde }
   const semear = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
   const fixa = (x, y, r, c, atraso, peso = 1) => fixas.push({ x, y, hx: x, hy: y, vx: 0, vy: 0, r, c, peso, nasce: nascimento + atraso });
 
   // Respingos em volta do desenho, nunca por cima dele.
+  // Gota solta. As escuras não caem atrás do menu, que também é escuro.
+  const gota = (x, y, r, c, atraso) => { if (c !== 3 || y - r > 72) fixa(x, y, r / .707, c, atraso); };
   const pingos = (sorte, n, cx, cy, espalha, rMin, rMax, cores, atraso, livre = () => true) => {
     const desenho = fixas.slice();
     for (let i = 0, k = 0; i < n && k < 400; k++) {
       const ang = sorte() * 6.283, d = espalha * (.35 + .65 * Math.sqrt(sorte())), r = rMin + (rMax - rMin) * sorte() ** 2.4;
       const x = cx + Math.cos(ang) * d, y = cy + Math.sin(ang) * d;
       if (!livre(x, y) || desenho.some((g) => Math.hypot(g.x - x, g.y - y) < g.r * .72 + r + 10)) continue;
-      fixa(x, y, r / .707, cores[Math.floor(sorte() * cores.length)], atraso + sorte() * 500); i++;
+      gota(x, y, r, cores[Math.floor(sorte() * cores.length)], atraso + sorte() * 500); i++;
     }
   };
   // Mancha com braços, como um balão de tinta que estourou.
@@ -318,27 +336,29 @@ window.criarTinta = (hero, opcoes) => {
         fixa(x + Math.cos(ang) * d, y + Math.sin(ang) * d, g * (1.25 - .75 * s + .55 * s ** 6) / .66, c, atraso + 60 + s * 170, .5);
       }
       fixa(x + Math.cos(ang) * alcance, y + Math.sin(ang) * alcance, g * (.9 + sorte() * .5) / .707, c, atraso + 230);
-      if (sorte() > .45) { const d = alcance + r * (.18 + sorte() * .4); fixa(x + Math.cos(ang) * d, y + Math.sin(ang) * d, g * (.35 + sorte() * .5) / .707, c, atraso + 300); }
+      if (sorte() > .45) { const d = alcance + r * (.18 + sorte() * .4); gota(x + Math.cos(ang) * d, y + Math.sin(ang) * d, g * (.35 + sorte() * .5), c, atraso + 300); }
     }
   };
 
   // Desenho de cada slide. Mede o texto para a tinta ficar em volta dele, e não por baixo do parágrafo.
   const compor = (recomeca) => {
-    fixas = []; if (recomeca) nascimento = agora;
+    fixas = []; mancha = null; if (recomeca) nascimento = agora;
     const texto = hero.querySelectorAll(".slide")[slide];
     const alto = texto.firstElementChild.offsetTop;
     const direita = Math.max(...[...texto.querySelectorAll("p:not(.h1)")].map((p) => p.offsetLeft + p.offsetWidth));
     const sorte = semear(slide ? 77 : 204), pe = L < 760, X = (v) => v * L, Y = (v) => v * H, u = Math.min(L, H * 1.7);
     if (slide === 0) {
       if (pe) {
-        estouro(sorte, X(.78), alto * .52, Math.min(u * .165, alto * .18), 3, 60, 14);
-        estouro(sorte, X(.27), alto * .62, Math.min(u * .10, alto * .12), 0, 200, 12);
+        const r = Math.min(u * .2, alto * .18); mancha = { x: X(.62), y: alto * .59, k: r / 160 };
+        estouro(sorte, mancha.x, mancha.y, r, 3, 60, 14);
+        estouro(sorte, X(.13), alto * .6, Math.min(u * .10, alto * .12), 0, 200, 12);
         estouro(sorte, X(.95), Y(.92), u * .12, 1, 340, 12);
         pingos(sorte, 8, X(.5), Y(.24), u * .5, 3, 8, [0, 1, 2, 3], 400, (x, y) => y > 84 && y < alto - 8);
       } else {
-        estouro(sorte, X(.875), Y(.62), u * .128, 3, 60, 16);
+        const r = Math.min(u * .136, (L - direita) / 2.95); mancha = { x: Math.min(Math.max(X(.83), direita + r * 1.9), L - r * 1.02), y: Y(.6), k: r / 196 };   // longe do parágrafo e inteira na tela
+        estouro(sorte, mancha.x, mancha.y, r, 3, 60, 19);
         estouro(sorte, X(.955), Y(.13), u * .082, 0, 200, 14);
-        estouro(sorte, X(.735), Y(.22), u * .060, 1, 330, 13);
+        estouro(sorte, X(.7), Y(.15), u * .042, 1, 330, 13);
         estouro(sorte, Math.max(X(.68), direita + u * .11), Y(.87), u * .052, 2, 450, 12);
         pingos(sorte, 18, X(.80), Y(.52), u * .32, 3, 13, [0, 1, 2, 3], 420, (x, y) => x > X(.62) || (x > direita + 18 && y > Y(.6)));
       }
@@ -439,6 +459,8 @@ window.criarTinta = (hero, opcoes) => {
   };
   let cresce = 1;   // gotas da borda de baixo: escorrem para fora da abertura quando a tinta chega lá
   const suave = (v) => v * v * (3 - 2 * v);
+  // Quanto do nome já foi escrito: até 1 são as letras, até 1.25 a gota que escorre delas. 0 sem nome na tela.
+  const escrevendo = () => (nome && mancha ? Math.min(1.25, Math.max(0, (agora - Math.max(nascimento + ESCRITA[0], nome.pronto)) / ESCRITA[1])) : 0);
   const desenhar = () => {
     let n = 0;
     const por = (x, y, r, w, c) => { if (n >= MAX || r <= 0) return; const o = n++ * 5; dados[o] = x; dados[o + 1] = y; dados[o + 2] = r; dados[o + 3] = w; dados[o + 4] = c; };
@@ -465,6 +487,11 @@ window.criarTinta = (hero, opcoes) => {
     const folga = S.borda ? 0 : (SOBRA + 30) * (1 - Math.min(1, (ondaAtual?.p || 0) * 1.6));
     gl.uniform2f(u.tam, L, A); gl.uniform1f(u.piso, H + folga); gl.uniform1f(u.tempo, t); gl.uniform1f(u.escala, escala); gl.uniform1f(u.temBorda, S.borda); gl.uniform1f(u.cresce, suave(cresce));
     gl.uniform3fv(u.cores, S.cores.flatMap(rgb)); gl.uniform3fv(u.fundo, rgb(S.fundo));
+    gl.uniform1i(u.letras, 1); gl.uniform1f(u.avanco, escrevendo());
+    if (nome && mancha) {   // as letras balançam junto com a mancha
+      gl.uniform4f(u.quadroLetras, nome.x0, nome.y0, nome.L, nome.A);
+      gl.uniform4f(u.lugar, mancha.x + Math.sin(t * .55 + mancha.y * .012) * 5, mancha.y + Math.cos(t * .48 + mancha.x * .011) * 5, mancha.k, Math.max(0, Math.log2(nome.F / (escala * mancha.k))));
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
@@ -498,7 +525,7 @@ window.criarTinta = (hero, opcoes) => {
     if (cresce < 1 && !(ondaAtual?.p < .35)) cresce = Math.min(1, cresce + dt / 1.7);
     pintar(dt); mexer(dt);
     // Parada (só ondulando) ou sendo coberta pela onda, metade dos quadros basta.
-    const quieta = !soltas.length && !ondaAtual && cresce === 1 && fixas.every((g) => agora - g.nasce > 600 && !g.vx);
+    const n = escrevendo(), quieta = !soltas.length && !ondaAtual && cresce === 1 && (!mancha || n === 0 || n === 1.25) && fixas.every((g) => agora - g.nasce > 600 && !g.vx);
     pular = (quieta || !!ondaAtual) && !pular;
     if (!pular) desenhar();
     if (ondaAtual) desenharOnda(Math.min(.15, real));
@@ -518,6 +545,14 @@ window.criarTinta = (hero, opcoes) => {
   const ajustar = () => { if (!viva) return; if (calmo()) parada(); else { compor(); desenhar(); } };
   new ResizeObserver(() => { if (viva && medir()) ajustar(); else if (viva) desenhar(); }).observe(hero);
   document.fonts?.ready.then(ajustar);   // a fonte do título muda a posição do texto
+  window.desenharLetras?.().then((d) => {
+    if (!viva) return;
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, d.l, d.a, 0, gl.RGBA, gl.FLOAT, d.mapa); gl.generateMipmap(gl.TEXTURE_2D);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+    gl.activeTexture(gl.TEXTURE0);
+    nome = { ...d, mapa: null, pronto: calmo() ? -1e9 : agora }; ajustar();
+  });
 
   return {
     get ativa() { return viva; },

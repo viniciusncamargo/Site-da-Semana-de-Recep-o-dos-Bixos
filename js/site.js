@@ -94,6 +94,9 @@
     });
   });
 
+  // Rabiscos do fundo (js/rabiscos.js), nas cores da tinta. O lilás do fundo dá lugar ao branco.
+  window.criarRabiscos?.({ secao: $("#faq"), cores: [...TINTAS.slice(0, 3), "#fff"] });
+
   // Conheça a Poli
   $("[data-conheca]").innerHTML = D.conheca.map((c) => `<li><h3>${esc(c.titulo)}</h3><p>${esc(c.texto)}</p>${c.link
     ? `<a href="${esc(c.link)}"${externo(c.link)}>${esc(c.rotulo || "Saiba mais")} ${seta}</a>`

@@ -14,8 +14,8 @@
   --fundo: #fbfbfe;
   --painel: #f1f3f8;
   --linha: #d5d9e6;
-  --lilas: #cdbfff;   /* fundo do FAQ; repetido em data-capa da foto seguinte, no index.html */
-  --lilas-risco: #b8a4fb;
+  --faq-fundo: #1a2366;   /* repetido em data-capa da foto seguinte, no index.html */
+  --faq-risco: #35409a;
 
   --fonte: "Nunito", system-ui, sans-serif;
   --fonte-titulo: "Bricolage Grotesque", "Nunito", system-ui, sans-serif;
@@ -405,23 +405,23 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .lista-links .ir { color: var(--tinta-suave); font-size: .8rem; font-weight: 800; }
 
 /* ---------- FAQ ---------- */
-.faq { position: relative; isolation: isolate; background: var(--lilas); }
-.faq .secao__sub { color: var(--tinta); }
+.faq { position: relative; isolation: isolate; background: var(--faq-fundo); color: #fff; }
+.faq .secao__sub { color: rgba(255,255,255,.9); }
 /* Rabiscos do fundo (js/rabiscos.js). Acendem rápido e apagam devagar, deixando um rastro atrás do mouse. */
 .rabiscos { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; user-select: none; }
 .rabisco {
   position: absolute; aspect-ratio: 1; overflow: visible; rotate: var(--giro);
-  fill: none; stroke: var(--lilas-risco); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  fill: none; stroke: var(--faq-risco); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
   transition: stroke 1s ease, scale .8s var(--mola), rotate .8s var(--mola), opacity .35s ease;
 }
 .rabisco path:first-child { fill: var(--cor); fill-opacity: 0; transition: fill-opacity 1s ease; }
-.rabisco.aceso { stroke: var(--tinta); scale: 1.16; rotate: calc(var(--giro) * -.35); transition: stroke .16s ease, scale .5s cubic-bezier(.3, 2.4, .5, 1), rotate .6s cubic-bezier(.3, 2.8, .5, 1), opacity .35s ease; }
+.rabisco.aceso { stroke: #fff; scale: 1.16; rotate: calc(var(--giro) * -.35); transition: stroke .16s ease, scale .5s cubic-bezier(.3, 2.4, .5, 1), rotate .6s cubic-bezier(.3, 2.8, .5, 1), opacity .35s ease; }
 .rabisco.aceso path:first-child { fill-opacity: 1; transition-duration: .16s; }
 .rabisco.sumido { opacity: 0; }
 .faq__grade { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 80px); align-items: start; }
 .faq__grade > div:first-child { position: sticky; top: calc(var(--h) + 32px); }
 .faq__lista { display: grid; gap: 10px; }
-.pergunta { background: var(--papel); border-radius: 12px; border: 1.5px solid var(--linha); transition: border-color .2s; }
+.pergunta { background: var(--papel); color: var(--tinta); border-radius: 12px; border: 1.5px solid var(--linha); transition: border-color .2s; }
 .pergunta[open] { border-color: var(--tinta); }
 .pergunta summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; min-height: 60px; font-weight: 800; font-size: 1.05rem; cursor: pointer; list-style: none; }
 .pergunta summary::-webkit-details-marker { display: none; }

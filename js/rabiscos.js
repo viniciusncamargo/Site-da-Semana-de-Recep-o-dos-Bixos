@@ -1,7 +1,7 @@
 /* Rabiscos da vida na Poli atrás do FAQ, tom sobre tom. Ganham cor perto do mouse ou do dedo e quando uma pergunta abre.
 
    São SVGs espalhados numa grade irregular. O sorteio depende só da posição, então o desenho é sempre o mesmo.
-   As cores do fundo e do traço ficam em css/estilo.css (--lilas e --lilas-risco). Nada roda enquanto está tudo parado. */
+   As cores do fundo e do traço ficam em css/estilo.css (--faq-fundo e --faq-risco). Nada roda enquanto está tudo parado. */
 window.criarRabiscos = (opcoes) => {
   "use strict";
   const { secao, cores } = opcoes;

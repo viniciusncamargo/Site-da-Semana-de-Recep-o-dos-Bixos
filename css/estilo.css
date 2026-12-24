@@ -206,7 +206,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .revela.visivel { opacity: 1; transform: none; }
 
 /* ---------- Calendário ---------- */
-.calendario { padding-bottom: calc(var(--bloco) - 20px); }
+.calendario { --escala: .8; position: relative; isolation: isolate; overflow: hidden; overflow: clip; padding-bottom: 56px; background: #e9edfb; }
+/* O mapa surge aos poucos depois da abertura e fica apagado atrás do título */
+.calendario::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 230px; background: linear-gradient(var(--fundo) 17%, rgba(251,251,254,0)); pointer-events: none; }
+.calendario .secao__topo { position: relative; }
+.calendario .secao__topo::before {
+  content: ""; position: absolute; z-index: -1; inset: -110px auto -90px -320px; width: min(1360px, 100% + 640px); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(251,251,254,.97) 58%, rgba(251,251,254,0));
+}
 .cal__setas { display: flex; align-items: center; gap: 10px; flex: none; }
 .cal__setas .selo { margin-right: 8px; }
 .trilho {
@@ -218,6 +225,28 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .trilho.arrastando .card { pointer-events: none; }
 .trilho__lista { display: flex; gap: 18px; padding: 16px var(--lateral) 28px; width: max-content; }
 .trilho__lista > li { scroll-snap-align: start; flex: none; }
+
+/* Mapa do campus e a avenida do circular (js/mapa.js). --escala: px por metro do desenho; a avenida fica a 225 m da borda de baixo dele. */
+.mapa { position: absolute; z-index: -2; inset: 0; pointer-events: none; user-select: none; }
+.mapa img { position: absolute; left: 0; bottom: calc(78px - 225px * var(--escala)); width: calc(3500px * var(--escala)); height: auto; max-width: none; will-change: transform; }
+.linha { height: 92px; margin-top: 18px; pointer-events: none; }
+.linha__pista { position: relative; width: 0; height: 100%; will-change: transform; }
+.linha ol { list-style: none; margin: 0; padding: 0; }
+.linha li { position: absolute; bottom: 0; left: calc(var(--i) * var(--vao) - 30px); width: 60px; height: 44px; display: grid; place-items: center; }
+.parada {
+  position: relative; display: grid; place-items: center; min-width: 38px; height: 34px; padding: 0 7px; pointer-events: auto;
+  background: var(--papel); border: 2px solid var(--tinta); border-radius: 999px; color: var(--tinta);
+  font: 800 .95rem/1 var(--fonte-titulo); transition: background-color .25s, scale .25s var(--mola);
+}
+.parada::after { content: ""; position: absolute; inset: -9px -12px; }   /* área de toque maior que o desenho */
+.parada:hover { background: var(--sol-claro); scale: 1.12; }
+.parada--vez, .parada--vez:hover { background: #ffcb3a; scale: 1.12; }
+.circular { position: absolute; bottom: 42px; left: -43px; width: 86px; height: 48px; will-change: transform; }
+.circular svg { display: block; transition: scale .3s ease; }
+.circular--volta svg { scale: -1 1; }
+.circular__roda { transform-origin: 26px 49px; transform: rotate(var(--roda, 0)); }
+.circular__roda--frente { transform-origin: 84px 49px; }
+.circular--volta .circular__roda { transform: rotate(calc(var(--roda, 0) * -1)); }
 
 .card {
   --s: 1;

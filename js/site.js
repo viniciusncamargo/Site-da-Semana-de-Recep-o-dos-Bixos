@@ -223,6 +223,9 @@
   // Tinta que enche o card com o mouse (no toque, o card da vez) e cobre o topo do dia ao trocar (js/cards.js)
   const cartoes = window.criarCards({ trilho, cards: $$("[data-abrir]"), calmo });
 
+  // Mapa do campus no fundo e o circular com uma parada por dia (js/mapa.js)
+  const mapa = window.criarMapa({ secao: $("#calendario"), trilho, itens, dias, calmo });
+
   /* ---------- Página do dia ---------- */
   const telaDia = $("#dia");
   const conteudoDia = $("[data-dia-conteudo]");
@@ -440,6 +443,7 @@
       const li = card.parentElement;
       const alvoX = li.offsetLeft - parseFloat(getComputedStyle(trilho).scrollPaddingLeft || 0);
       if (li.offsetLeft < trilho.scrollLeft || li.offsetLeft + li.offsetWidth > trilho.scrollLeft + trilho.clientWidth) trilho.scrollTo({ left: alvoX, behavior: "instant" });
+      mapa.irPara(diaAberto);
       // Mede o card já no tamanho final, sem esperar a transição de aumento
       card.style.transition = "none";
       card.style.setProperty("--s", "1");
@@ -536,7 +540,7 @@
 
   /* ---------- Fotos de fundo (js/fotos.js) ---------- */
   window.criarFotos?.({ calmo });
-  $("[data-creditos]").innerHTML = "Fotos de fundo: " + D.creditosFotos.map((c) => `<a href="${esc(c.link)}"${externo(c.link)}>${esc(c.texto)}</a> (<a href="${esc(c.licencaLink)}"${externo(c.licencaLink)}>${esc(c.licenca)}</a>)`).join(", ") + ". Recortadas e com ajuste de cor.";
+  $("[data-creditos]").innerHTML = "Fotos de fundo: " + D.creditosFotos.map((c) => `<a href="${esc(c.link)}"${externo(c.link)}>${esc(c.texto)}</a> (<a href="${esc(c.licencaLink)}"${externo(c.licencaLink)}>${esc(c.licenca)}</a>)`).join(", ") + '. Recortadas e com ajuste de cor. Mapa do campus: © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.';
 
   /* ---------- Revelar ao rolar ---------- */
   const revelar = $$(".secao h2, .secao__sub, .contato__grade, .kit__itens, .faq__lista, .conheca__grade");
